@@ -214,6 +214,17 @@ function elosztas(tetelek, befizetes) {
   return k;
 }
 
+// A kézzel, forintban beírt tételeket darabra váltja, amint van áruk: így holnaptól az árral együtt változnak.
+function darabraValt() {
+  let valt = 0;
+  for (const t of allapot.tetelek) {
+    const e = egysegAr(t);
+    if (t.ft > 0 && !(t.db > 0) && e) { t.db = t.ft / e; t.ft = 0; valt++; }
+  }
+  if (valt) { mentsd(); frissit(); }
+  return valt;
+}
+
 // ---------- mentés ----------
 let mentesIdo = null;
 function mentsd() {
@@ -255,7 +266,9 @@ async function frissitArak(kezi) {
     }
     arak.ido = Date.now();
     tarol(AR_KULCS, arak);
-    arAllapot(hibak.length ? "Nem minden ár jött le: " + hibak.join(", ") + "." : "Az árak frissek.", hibak.length > 0);
+    const valtott = darabraValt();
+    arAllapot((hibak.length ? "Nem minden ár jött le: " + hibak.join(", ") + "." : "Az árak frissek.")
+      + (valtott ? ` ${valtott} forintban beírt tételt darabszámra váltottam.` : ""), hibak.length > 0);
   } finally {
     folyik = false; $("frissit").disabled = false; frissit();
   }
@@ -421,7 +434,7 @@ addEventListener("online", () => frissitArak(false));
 sorokRajz();
 $("befizetes").value = ezres(allapot.befizetes);
 if (tolt(API_KULCS, "")) $("kulcs").placeholder = "a kulcs el van mentve";
-frissit(); naploRajz();
+frissit(); naploRajz(); darabraValt();
 $("allapot").textContent = tolt(KULCS, null) ? "Betöltve ezen az eszközön." : "Még nincs mentve semmi. Amit beírsz, ezen az eszközön marad.";
 arAllapot(arak.ido ? "A legutóbbi árakkal számolok." : "Még nincsenek árak.");
 if (!arak.ido || Date.now() - arak.ido > FRISSITES_ORA * 3600e3) frissitArak(false);

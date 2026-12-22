@@ -1,6 +1,6 @@
 // Offline működés: az app saját fájljait eltárolja, az árfolyamokat mindig a netről kéri.
 // Ha módosítod az appot, emeld meg a verziót, hogy a telefon is frissüljön.
-const VERZIO = "befseged-v1";
+const VERZIO = "befseged-v2";
 const FAJLOK = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png",
                 "icon-maskable-512.png", "apple-touch-icon.png"];
 
