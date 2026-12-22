@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Befektetési segéd</title>
+<meta name="description" content="Saját befektetési segéd: élő árfolyamok, arányok a tervhez képest, a havi befizetés elosztása.">
+<meta name="theme-color" content="#0b1f4b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Befektetés">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1f6,#070f26);--panel:light-dark(#fff,#0f1b3d);--ink:light-dark(#0b1f4b,#e8ecf6);--muted:light-dark(#55607a,#9aa6c2);--line:light-dark(#d9dfea,#24325a);--band:#0b1f4b;--accent:#e0115f;--bar:light-dark(#2f5bd3,#6f93ff);--warn:light-dark(#a35a00,#f0b45a);--good:light-dark(#1c7a45,#62c98c);--field:light-dark(#fff,#0a1430)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.nagy{font-weight:700;line-height:1.08;margin:0;letter-spacing:-.01em}
+.wrap{max-width:1040px;margin:auto;padding:0 max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:0 16px;cursor:pointer;font-weight:600}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+input,select{width:100%;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--field)}
+input.szam{text-align:right;font-variant-numeric:tabular-nums}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.band{background:var(--band);color:#fff;padding:calc(24px + env(safe-area-inset-top)) 0 30px}
+.band .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px;align-items:start}
+@media(max-width:760px){.band .wrap{grid-template-columns:minmax(0,1fr)}}
+.cim{font-size:15px;opacity:.8;margin-bottom:10px}
+.nagy{font-size:clamp(36px,7vw,52px);font-variant-numeric:tabular-nums}
+.al{opacity:.85;margin-top:8px}
+#allapot{font-size:13px;opacity:.75;margin-top:14px}
+.oszt{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:16px}
+.oszt h2{font-size:20px;margin-bottom:4px}
+.oszt .al{font-size:14px;margin:0 0 12px}
+.osor{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0}
+.osor b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.osor .s{height:10px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden}
+.osor .s i{display:block;height:100%;background:var(--accent);border-radius:5px}
+.osor span{font-variant-numeric:tabular-nums;font-weight:600;text-align:right}
+.osor small{display:block;font-weight:400;opacity:.75;font-size:13px}
+.oszt .gombok{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.oszt button{background:#fff;color:var(--band);border:0}
+.ures{opacity:.85;font-size:15px}
+
+main.wrap{padding-top:24px;padding-bottom:calc(48px + env(safe-area-inset-bottom))}
+.kartya{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 16px;margin-bottom:20px}
+h2.r{font-size:22px;margin:8px 0 6px}
+.magy{color:var(--muted);font-size:14px;margin:0 0 12px}
+.fej{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+
+.tetel{display:grid;grid-template-columns:minmax(0,1.3fr) 6em minmax(0,1fr) minmax(0,1.2fr) 44px;gap:10px;align-items:end;padding:14px 0;border-bottom:1px solid var(--line)}
+.tetel:last-child{border-bottom:0}
+@media(max-width:620px){.tetel{grid-template-columns:minmax(0,1fr) 5.5em 44px}.tetel .torol{grid-row:1;grid-column:3}.tetel .db{grid-column:1/2}.tetel .ft{grid-column:2/4}}
+.torol{padding:0;width:44px;font-size:20px;color:var(--muted)}
+.sav{grid-column:1/-1;position:relative;height:10px;background:var(--line);border-radius:5px}
+.sav i{position:absolute;inset:0 auto 0 0;background:var(--bar);border-radius:5px}
+.sav u{position:absolute;top:-5px;bottom:-5px;width:3px;background:var(--ink);border-radius:2px}
+.info{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;font-size:14px;color:var(--muted);margin-top:-4px}
+.info .elt{font-weight:600}
+.info .elt.nagyelt{color:var(--warn)}
+.info .ar.hiba{color:var(--warn)}
+.tetel details{grid-column:1/-1;font-size:14px}
+.tetel summary{cursor:pointer;color:var(--muted);min-height:32px;display:flex;align-items:center}
+.adat{display:grid;grid-template-columns:minmax(0,1fr) 9em;gap:10px;padding:6px 0 4px}
+.lab{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:12px 0}
+.figy{color:var(--warn);font-weight:600;font-size:14px}
+.befiz{display:grid;grid-template-columns:minmax(0,1fr) 12em;gap:12px;align-items:center;padding:12px 0}
+@media(max-width:560px){.befiz{grid-template-columns:minmax(0,1fr)}}
+.beall{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end;padding:12px 0}
+.sorok{display:flex;flex-wrap:wrap;gap:10px;padding:0 0 12px}
+#arallapot{font-size:14px;color:var(--muted);padding-bottom:12px}
+#arallapot.hiba{color:var(--warn)}
+.nsor{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.nsor:last-child{border-bottom:0}
+.nsor .s{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.nsor .s i{display:block;height:100%;background:var(--bar)}
+.nsor .v{text-align:right;font-weight:600}
+.nsor small{display:block;font-weight:400;color:var(--muted)}
+.lab-al{color:var(--muted);font-size:13px;margin-top:24px}
+.rejtett{display:none}
+</style>
+</head>
+<body>
+
+<header class="band">
+  <div class="wrap">
+    <div>
+      <div class="cim">Befektetési segéd</div>
+      <div class="nagy" id="ossz">0 Ft</div>
+      <div class="al" id="osszal">Írd be lent, mi mennyi van a portfóliódban.</div>
+      <div id="allapot">Betöltés…</div>
+    </div>
+    <section class="oszt" aria-labelledby="oszt-cim">
+      <h2 id="oszt-cim">A következő befizetés elosztása</h2>
+      <p class="al" id="oszt-al">Eladás nélkül a lehető legközelebb a tervhez.</p>
+      <div id="osztlista"></div>
+      <div class="gombok"><button type="button" id="masol">Másolás</button></div>
+    </section>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="fej">
+    <h2 class="r">Portfólió</h2>
+    <button type="button" id="frissit">Árak frissítése</button>
+  </div>
+  <p class="magy">Írd be, hány darab van mindegyikből (a Lightyear appban látod). Ha csak a forintértéket tudod, írd azt: a mai árfolyamon darabra számolja. A kék sáv a mostani arány, a sötét vonal a cél.</p>
+  <div id="arallapot"></div>
+  <div class="kartya">
+    <div id="tetelek"></div>
+    <div class="lab">
+      <button type="button" id="uj">+ Új elem</button>
+      <span id="celossz" class="figy"></span>
+    </div>
+  </div>
+
+  <div class="kartya">
+    <div class="befiz">
+      <div><label for="befizetes">Havi befizetés (Ft)</label>
+        <div class="magy" style="margin:0">A Mix automatikus befektetése a fix százalékok szerint oszt. Ha nagy az eltérés, ezt a hónapot oszd el kézzel a fenti javaslat szerint.</div></div>
+      <input id="befizetes" class="szam" inputmode="numeric" autocomplete="off">
+    </div>
+  </div>
+
+  <div class="fej">
+    <h2 class="r">Napló</h2>
+    <button type="button" id="ment">Mai állapot mentése</button>
+  </div>
+  <p class="magy">Havonta egyszer, befizetés előtt mentsd el: így látod, hogyan nő a portfóliód.</p>
+  <div class="kartya" id="naplo"><p class="magy">Még nincs mentett állapot.</p></div>
+
+  <h2 class="r">Beállítások</h2>
+  <div class="kartya">
+    <div class="beall">
+      <div><label for="kulcs">Alpha Vantage API-kulcs (az árfolyamokhoz)</label>
+        <input id="kulcs" type="password" autocomplete="off" spellcheck="false" placeholder="ingyenes kulcs az alphavantage.co oldalról"></div>
+      <button type="button" id="kulcsment">Mentés</button>
+    </div>
+    <p class="magy">Ingyen kérhető itt: <a href="https://www.alphavantage.co/support/#api-key" target="_blank" rel="noopener">alphavantage.co/support</a>. Naponta 25 lekérést enged, ezért a segéd legfeljebb 6 óránként frissít magától. A kulcs csak ezen az eszközön van meg, a GitHubra nem kerül fel.</p>
+    <div class="sorok">
+      <button type="button" id="export">Biztonsági mentés letöltése</button>
+      <button type="button" id="importgomb">Mentés visszatöltése</button>
+      <input type="file" id="importfajl" accept="application/json,.json" class="rejtett">
+    </div>
+  </div>
+
+  <p class="lab-al">Minden adat csak ezen az eszközön van, a böngésző tárolójában. Ha az iPaden a kezdőképernyőre teszed, az iOS nem törli. Időnként tölts le biztonsági mentést. A segéd a saját tervedet számolja végig, nem befektetési tanács.</p>
+</main>
+
+<script>
+{
+const ALAP = [
+  ["VWCE", "VWCE.DEX", "EUR", 50], ["EIMI", "EIMI.LON", "USD", 20], ["IS3S", "IS3S.DEX", "EUR", 15],
+  ["NVDA", "NVDA", "USD", 5], ["JPGL", "JPGL.LON", "USD", 5], ["TMUS", "TMUS", "USD", 5]];
+const PENZEK = ["EUR", "USD", "GBP", "GBX", "HUF"];
+const MIN_RESZ = 1000, NAGY_ELT = 5, FRISSITES_ORA = 6, KULCS = "befseged-v1", AR_KULCS = "befseged-arak", API_KULCS = "befseged-avkulcs";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ezres = x => Math.round(x).toLocaleString("hu-HU").replace(/\u00a0/g, " ");
+const ft = x => ezres(x) + " Ft";
+const szaz = (x, el) => (el && x >= 0 ? "+" : "") + (x * 100).toFixed(1).replace(".", ",").replace("-", "−") + "%";
+const olvas = s => { const n = parseFloat(String(s).replace(/\s|ft|huf|db/gi, "").replace(",", ".")); return isFinite(n) && n > 0 ? n : 0; };
+const dbFormat = x => x ? String(+x.toFixed(6)).replace(".", ",") : "";
+const arFormat = x => x.toLocaleString("hu-HU", {maximumFractionDigits: x < 10 ? 4 : 2, minimumFractionDigits: 2}).replace(/\u00a0/g, " ");
+const ma = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const tolt = (k, alap) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? alap; } catch { return alap; } };
+const tarol = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+
+let allapot = tolt(KULCS, null) || {
+  tetelek: ALAP.map(([nev, jel, penz, cel], i) => ({ id: "t" + i, nev, jel, penz, cel, db: 0, ft: 0 })),
+  befizetes: 50000, naplo: [] };
+allapot.naplo ||= [];
+let arak = tolt(AR_KULCS, { papir: {}, fx: null });
+let folyik = false;
+
+// ---------- számolás ----------
+function huf(penz) {
+  if (penz === "HUF") return 1;
+  const fx = arak.fx && arak.fx.rates;
+  if (!fx) return null;
+  const p = penz === "GBX" ? "GBP" : penz, egy = p === "EUR" ? 1 : fx[p];
+  return egy && fx.HUF ? fx.HUF / egy / (penz === "GBX" ? 100 : 1) : null;
+}
+function egysegAr(t) {  // egy darab ára forintban, ha ismert
+  const a = arak.papir[t.jel], k = huf(t.penz);
+  return a && a.ar && k ? a.ar * k : null;
+}
+function ertek(t) {
+  const e = egysegAr(t);
+  return t.db > 0 && e ? t.db * e : (t.ft || 0);
+}
+function elosztas(tetelek, befizetes) {
+  const sumCel = tetelek.reduce((a, t) => a + t.cel, 0) || 1;
+  const ert = tetelek.map(ertek), ossz = ert.reduce((a, b) => a + b, 0), vegen = ossz + befizetes;
+  const suly = tetelek.map(t => t.cel / sumCel);
+  const hiany = tetelek.map((t, i) => Math.max(0, suly[i] * vegen - ert[i]));
+  const h = hiany.reduce((a, b) => a + b, 0);
+  let o = h >= befizetes && h > 0 ? hiany.map(x => befizetes * x / h) : hiany.map((x, i) => x + (befizetes - h) * suly[i]);
+  for (;;) {
+    const kicsik = o.map((x, i) => [x, i]).filter(([x]) => x > 0 && x < MIN_RESZ);
+    if (!kicsik.length || kicsik.length === o.filter(x => x > 0).length) break;
+    const [x, i] = kicsik.sort((a, b) => a[0] - b[0])[0];
+    o[i] = 0;
+    const s = o.reduce((a, b) => a + b, 0);
+    o = o.map(y => y > 0 ? y + x * y / s : 0);
+  }
+  const k = o.map(x => Math.round(x / 100) * 100);
+  if (k.length) { const m = k.indexOf(Math.max(...k)); k[m] += Math.round(befizetes) - k.reduce((a, b) => a + b, 0); }
+  return k;
+}
+
+// ---------- mentés ----------
+let mentesIdo = null;
+function mentsd() {
+  clearTimeout(mentesIdo);
+  mentesIdo = setTimeout(() => $("allapot").textContent = tarol(KULCS, allapot) ? "Mentve ezen az eszközön." : "Nem sikerült menteni: a böngésző nem engedi a tárolást.", 400);
+}
+
+// ---------- árak ----------
+const varj = ms => new Promise(r => setTimeout(r, ms));
+async function frissitArak(kezi) {
+  if (folyik) return;
+  const kulcs = tolt(API_KULCS, "");
+  if (!kulcs) { arAllapot(kezi ? "Előbb add meg lent az Alpha Vantage API-kulcsot." : "Árfolyamhoz add meg lent az Alpha Vantage API-kulcsot.", !!kezi); return; }
+  if (!navigator.onLine) { arAllapot("Nincs internet. A legutóbbi árakkal számolok.", true); return; }
+  folyik = true; $("frissit").disabled = true;
+  const hibak = [];
+  try {
+    arAllapot("Árfolyamok letöltése…");
+    try {
+      const r = await fetch("https://api.frankfurter.dev/v1/latest?from=EUR&to=HUF,USD,GBP");
+      const j = await r.json();
+      if (!j.rates || !j.rates.HUF) throw new Error("hiányos válasz");
+      arak.fx = { rates: j.rates, nap: j.date, ido: Date.now() };
+    } catch (e) { hibak.push("devizaárfolyam"); }
+    const jelek = [...new Set(allapot.tetelek.map(t => t.jel).filter(Boolean))];
+    for (const [n, jel] of jelek.entries()) {
+      arAllapot(`Árak letöltése: ${jel} (${n + 1}/${jelek.length})…`);
+      try {
+        const r = await fetch(`https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol=${encodeURIComponent(jel)}&apikey=${encodeURIComponent(kulcs)}`);
+        const j = await r.json();
+        const q = j["Global Quote"];
+        if (j.Information || j.Note) { hibak.push(`${jel}: elfogyott a mai keret`); break; }
+        if (j["Error Message"]) throw new Error("rossz kulcs vagy jelölés");
+        if (!q || !q["05. price"]) throw new Error("ismeretlen jelölés");
+        arak.papir[jel] = { ar: parseFloat(q["05. price"]), valt: parseFloat(String(q["10. change percent"] || "0").replace("%", "")) / 100,
+                            nap: q["07. latest trading day"], ido: Date.now() };
+      } catch (e) { hibak.push(`${jel}: ${e.message === "Failed to fetch" ? "nem érhető el" : e.message}`); }
+      if (n < jelek.length - 1) await varj(1300);
+    }
+    arak.ido = Date.now();
+    tarol(AR_KULCS, arak);
+    arAllapot(hibak.length ? "Nem minden ár jött le: " + hibak.join(", ") + "." : "Az árak frissek.", hibak.length > 0);
+  } finally {
+    folyik = false; $("frissit").disabled = false; frissit();
+  }
+}
+function arAllapot(s, hiba) {
+  const el = $("arallapot");
+  const mikor = arak.ido ? " Utolsó frissítés: " + new Date(arak.ido).toLocaleString("hu-HU", {month: "short", day: "numeric", hour: "2-digit", minute: "2-digit"}) + "." : "";
+  el.textContent = s + (s.endsWith("…") ? "" : mikor);
+  el.classList.toggle("hiba", !!hiba);
+}
+
+// ---------- megjelenítés ----------
+function sorokRajz() {
+  $("tetelek").innerHTML = allapot.tetelek.map(t => {
+    const i = esc(t.id);
+    return `<div class="tetel" data-id="${i}">
+      <div><label for="n-${i}">Név</label><input id="n-${i}" data-f="nev" value="${esc(t.nev)}" autocomplete="off"></div>
+      <div><label for="c-${i}">Cél %</label><input id="c-${i}" data-f="cel" class="szam" inputmode="decimal" value="${esc(String(t.cel).replace(".", ","))}" autocomplete="off"></div>
+      <div class="db"><label for="d-${i}">Darab</label><input id="d-${i}" data-f="db" class="szam" inputmode="decimal" value="${esc(dbFormat(t.db))}" placeholder="0" autocomplete="off"></div>
+      <div class="ft"><label for="f-${i}">Érték (Ft)</label><input id="f-${i}" data-f="ft" class="szam" inputmode="numeric" placeholder="0" autocomplete="off"></div>
+      <button type="button" class="torol" data-torol="${i}" aria-label="${esc(t.nev)} törlése">×</button>
+      <div class="sav" aria-hidden="true"><i></i><u></u></div>
+      <div class="info"><span class="most"></span><span class="elt"></span><span class="ar"></span></div>
+      <details><summary>Árfolyam beállítása</summary>
+        <div class="adat">
+          <div><label for="j-${i}">Jelölés (Alpha Vantage)</label><input id="j-${i}" data-f="jel" value="${esc(t.jel || "")}" autocomplete="off" spellcheck="false" placeholder="pl. VWCE.DEX"></div>
+          <div><label for="p-${i}">Pénzneme</label><select id="p-${i}" data-f="penz">${PENZEK.map(p => `<option${p === t.penz ? " selected" : ""}>${p}</option>`).join("")}</select></div>
+        </div>
+        <div class="magy" style="margin:4px 0 8px">Európai tőzsde: .DEX (Xetra), .LON (London), .AMS (Amszterdam). Amerikai részvény: csak a jele. Ha a kiírt ár nem egyezik a Lightyearrel, a pénznem rossz.</div>
+      </details>
+    </div>`;
+  }).join("");
+}
+
+function frissit() {
+  const T = allapot.tetelek, ert = T.map(ertek), ossz = ert.reduce((a, b) => a + b, 0);
+  const sumCel = T.reduce((a, t) => a + t.cel, 0);
+  $("ossz").textContent = ft(ossz);
+  const tegnap = T.reduce((a, t, i) => { const p = arak.papir[t.jel]; return a + (t.db > 0 && p && egysegAr(t) ? ert[i] / (1 + (p.valt || 0)) : ert[i]); }, 0);
+  const utolso = allapot.naplo[0];
+  $("osszal").textContent = !ossz ? "Írd be lent, mi mennyi van a portfóliódban."
+    : (tegnap && Math.abs(ossz / tegnap - 1) > 0.00005 ? `Az előző záráshoz képest ${szaz(ossz / tegnap - 1, true)}` : "Ennyit ér most a portfóliód")
+      + (utolso && utolso.datum !== ma() ? ` · az utolsó mentéshez (${utolso.datum}) képest ${szaz(ossz / utolso.ossz - 1, true)}` : "") + ".";
+  $("celossz").textContent = Math.abs(sumCel - 100) > 0.01 ? `A cél százalékok összege ${String(+sumCel.toFixed(2)).replace(".", ",")}%, 100 kell legyen.` : "";
+  const maxA = Math.max(0.01, ...T.map((t, i) => Math.max(ossz ? ert[i] / ossz : 0, t.cel / (sumCel || 1))));
+  T.forEach((t, i) => {
+    const el = document.querySelector(`.tetel[data-id="${CSS.escape(t.id)}"]`);
+    if (!el) return;
+    const most = ossz ? ert[i] / ossz : 0, cel = t.cel / (sumCel || 1), elt = (most - cel) * 100;
+    el.querySelector(".sav i").style.width = (100 * most / maxA).toFixed(1) + "%";
+    el.querySelector(".sav u").style.left = `calc(${(100 * cel / maxA).toFixed(1)}% - 1px)`;
+    el.querySelector(".most").textContent = `most ${szaz(most)} · cél ${szaz(cel)}`;
+    const e = el.querySelector(".elt");
+    e.textContent = ossz ? `eltérés ${elt >= 0 ? "+" : ""}${elt.toFixed(1).replace(".", ",").replace("-", "−")} pont` : "";
+    e.classList.toggle("nagyelt", ossz > 0 && Math.abs(elt) >= NAGY_ELT);
+    const p = arak.papir[t.jel], a = el.querySelector(".ar");
+    a.textContent = p && p.ar ? `ár: ${arFormat(p.ar)} ${t.penz} · ${szaz(p.valt || 0, true)} · ${p.nap}` : (t.jel ? "nincs még ár" : "nincs jelölés");
+    a.classList.toggle("hiba", !(p && p.ar));
+    const f = el.querySelector('[data-f="ft"]');
+    if (document.activeElement !== f) f.value = ert[i] ? ezres(ert[i]) : "";
+    const d = el.querySelector('[data-f="db"]');
+    if (document.activeElement !== d) d.value = dbFormat(t.db);
+  });
+  const bef = allapot.befizetes, oszt = elosztas(T, bef);
+  $("oszt-cim").textContent = `A következő ${ft(bef)} elosztása`;
+  const nagyok = T.filter((t, i) => ossz && Math.abs((ert[i] / ossz - t.cel / (sumCel || 1)) * 100) >= NAGY_ELT).map(t => t.nev);
+  $("oszt-al").textContent = !ossz ? "Még nincs beírt érték, ezért a cél szerint osztja."
+    : nagyok.length ? `Eltér a tervtől: ${nagyok.join(", ")}. Ezt a hónapot érdemes kézzel elosztani.` : "Az arányok rendben, a cél szerinti elosztás is jó.";
+  const maxO = Math.max(1, ...oszt);
+  const sorok = T.map((t, i) => [t, oszt[i], egysegAr(t)]).filter(([, x]) => x > 0).sort((a, b) => b[1] - a[1]);
+  $("osztlista").innerHTML = bef > 0 && sorok.length ? sorok.map(([t, x, e]) => `
+    <div class="osor"><b>${esc(t.nev)}</b><div class="s"><i style="width:${(100 * x / maxO).toFixed(1)}%"></i></div>
+    <span>${esc(ft(x))}<small>${e ? "kb. " + esc(dbFormat(x / e)) + " db" : esc(szaz(x / bef))}</small></span></div>`).join("")
+    : `<p class="ures">Add meg a havi befizetést.</p>`;
+}
+
+function naploRajz() {
+  const N = allapot.naplo;
+  if (!N.length) { $("naplo").innerHTML = `<p class="magy">Még nincs mentett állapot.</p>`; return; }
+  const max = Math.max(...N.map(n => n.ossz), 1);
+  $("naplo").innerHTML = N.slice(0, 36).map((n, i) => {
+    const elozo = N[i + 1], valt = elozo && elozo.ossz ? n.ossz / elozo.ossz - 1 : null;
+    return `<div class="nsor"><span>${esc(n.datum)}</span><div class="s"><i style="width:${(100 * n.ossz / max).toFixed(1)}%"></i></div>
+      <span class="v">${esc(ft(n.ossz))}<small>${valt === null ? "első mentés" : esc(szaz(valt, true))}</small></span></div>`;
+  }).join("");
+}
+
+// ---------- események ----------
+document.addEventListener("input", ev => {
+  const inp = ev.target;
+  if (inp.id === "befizetes") { allapot.befizetes = olvas(inp.value); frissit(); mentsd(); return; }
+  const sor = inp.closest(".tetel");
+  if (!sor) return;
+  const t = allapot.tetelek.find(x => x.id === sor.dataset.id), f = inp.dataset.f;
+  if (!t || !f) return;
+  if (f === "nev" || f === "jel" || f === "penz") t[f] = f === "jel" ? inp.value.trim().toUpperCase() : inp.value;
+  else if (f === "ft") {
+    const v = olvas(inp.value), e = egysegAr(t);
+    if (e) { t.db = v / e; t.ft = 0; } else { t.ft = v; t.db = 0; }
+  } else if (f === "db") { t.db = olvas(inp.value); if (t.db) t.ft = 0; }
+  else t[f] = olvas(inp.value);
+  frissit(); mentsd();
+});
+document.addEventListener("change", ev => { if (ev.target.dataset && (ev.target.dataset.f === "jel" || ev.target.dataset.f === "penz")) frissit(); });
+document.addEventListener("focusout", ev => {
+  const inp = ev.target;
+  if (inp.id === "befizetes") inp.value = ezres(allapot.befizetes);
+  if (inp.dataset && (inp.dataset.f === "ft" || inp.dataset.f === "db")) setTimeout(frissit, 0);
+});
+document.addEventListener("click", ev => {
+  const tor = ev.target.closest("[data-torol]");
+  if (tor) { allapot.tetelek = allapot.tetelek.filter(t => t.id !== tor.dataset.torol); sorokRajz(); frissit(); mentsd(); }
+});
+$("uj").addEventListener("click", () => {
+  const id = "t" + Date.now().toString(36);
+  allapot.tetelek.push({ id, nev: "Új elem", jel: "", penz: "USD", cel: 0, db: 0, ft: 0 });
+  sorokRajz(); frissit(); mentsd();
+  $("n-" + id).focus(); $("n-" + id).select();
+});
+$("masol").addEventListener("click", async () => {
+  const T = allapot.tetelek, o = elosztas(T, allapot.befizetes);
+  const szoveg = T.map((t, i) => [t.nev, o[i]]).filter(([, x]) => x > 0).map(([n, x]) => `${n}: ${ft(x)}`).join("\n");
+  try { await navigator.clipboard.writeText(szoveg); $("masol").textContent = "Kimásolva"; } catch { $("masol").textContent = "Nem sikerült"; }
+  setTimeout(() => $("masol").textContent = "Másolás", 1600);
+});
+$("ment").addEventListener("click", () => {
+  const ossz = allapot.tetelek.reduce((a, t) => a + ertek(t), 0);
+  if (!ossz) { $("allapot").textContent = "Előbb írd be, mi mennyi van."; return; }
+  const b = { datum: ma(), ossz, ertekek: Object.fromEntries(allapot.tetelek.map(t => [t.nev, Math.round(ertek(t))])) };
+  allapot.naplo = [b, ...allapot.naplo.filter(n => n.datum !== b.datum)];
+  naploRajz(); frissit(); mentsd();
+});
+$("frissit").addEventListener("click", () => frissitArak(true));
+$("kulcsment").addEventListener("click", () => {
+  const k = $("kulcs").value.trim();
+  tarol(API_KULCS, k);
+  $("kulcs").value = ""; $("kulcs").placeholder = k ? "a kulcs el van mentve" : "ingyenes kulcs az alphavantage.co oldalról";
+  if (k) frissitArak(true); else arAllapot("A kulcsot töröltem.");
+});
+$("export").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify({ app: "befektetesi-seged", verzio: 1, mentve: new Date().toISOString(), allapot }, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = `befektetesi-seged-${ma()}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+});
+$("importgomb").addEventListener("click", () => $("importfajl").click());
+$("importfajl").addEventListener("change", async ev => {
+  const f = ev.target.files[0];
+  if (!f) return;
+  try {
+    const j = JSON.parse(await f.text());
+    if (!j.allapot || !Array.isArray(j.allapot.tetelek)) throw new Error();
+    allapot = { naplo: [], ...j.allapot };
+    sorokRajz(); frissit(); naploRajz(); mentsd();
+    $("allapot").textContent = "Visszatöltve a mentésből.";
+  } catch { $("allapot").textContent = "Ez a fájl nem a segéd mentése."; }
+  ev.target.value = "";
+});
+addEventListener("online", () => frissitArak(false));
+
+// ---------- indulás ----------
+sorokRajz();
+$("befizetes").value = ezres(allapot.befizetes);
+if (tolt(API_KULCS, "")) $("kulcs").placeholder = "a kulcs el van mentve";
+frissit(); naploRajz();
+$("allapot").textContent = tolt(KULCS, null) ? "Betöltve ezen az eszközön." : "Még nincs mentve semmi. Amit beírsz, ezen az eszközön marad.";
+arAllapot(arak.ido ? "A legutóbbi árakkal számolok." : "Még nincsenek árak.");
+if (!arak.ido || Date.now() - arak.ido > FRISSITES_ORA * 3600e3) frissitArak(false);
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+</script>
+</body>
+</html>
