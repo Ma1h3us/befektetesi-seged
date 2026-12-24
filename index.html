@@ -231,6 +231,10 @@ function kezdo(regi) {
 }
 let adat = tolt(KULCS, null);
 if (!adat || !Array.isArray(adat.szamlak) || !adat.szamlak.length) adat = kezdo(tolt(REGI_KULCS, null));
+// Ha elérkezett a gyűjtőév, a "(terv)" lekerül a számla nevéről.
+for (const s of adat.szamlak)
+  if (+s.gyujtoev && +s.gyujtoev <= new Date().getFullYear() && /\s*\(terv\)\s*$/i.test(s.nev || ""))
+    s.nev = s.nev.replace(/\s*\(terv\)\s*$/i, "");
 let arak = tolt(AR_KULCS, { papir: {}, fx: null });
 let folyik = false;
 const sz = () => adat.szamlak.find(s => s.id === adat.aktiv) || adat.szamlak[0];
