@@ -95,6 +95,10 @@ h2.r{font-size:22px;margin:8px 0 6px}
 .lab-al{color:var(--muted);font-size:13px;margin-top:24px}
 .veszely{color:var(--bad);border-color:var(--bad)}
 .rejtett{display:none!important}
+#visszavon{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:9;display:flex;gap:14px;align-items:center;background:var(--band);color:#fff;border-radius:14px;padding:8px 8px 8px 16px;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:calc(100vw - 32px)}
+#visszavon span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#visszavon button{background:#fff;color:var(--band);border:0;flex:none}
+textarea{width:100%;min-height:96px;font:14px/1.4 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--field);color:inherit}
 </style>
 </head>
 <body>
@@ -178,10 +182,17 @@ h2.r{font-size:22px;margin:8px 0 6px}
       <button type="button" id="importgomb">Mentés visszatöltése</button>
       <input type="file" id="importfajl" accept="application/json,.json" class="rejtett">
     </div>
+    <div style="padding-bottom:12px">
+      <label for="kod">Számla beillesztése kódból</label>
+      <textarea id="kod" spellcheck="false" autocomplete="off" placeholder='{"szamla": …}'></textarea>
+      <div class="sorok" style="padding:10px 0 0"><button type="button" id="kodbe">Beillesztés</button></div>
+      <p class="magy" style="margin:8px 0 0">Ha kapsz egy számla-kódot, ide másold be. Az azonos nevű számlát lecseréli, a többihez nem nyúl.</p>
+    </div>
   </div>
 
   <p class="lab-al">Minden adat csak ezen az eszközön van, a böngésző tárolójában. Ha az iPaden a kezdőképernyőre teszed, az iOS nem törli. Időnként tölts le biztonsági mentést. A segéd a saját tervedet számolja végig, nem befektetési tanács. A TBSZ-dátumok tájékoztató jellegűek, a pontos szabályokat a brókernél nézd meg.</p>
 </main>
+<div id="visszavon" class="rejtett" role="status"><span id="vv-szoveg"></span><button type="button" id="vv-gomb">Visszavonás</button></div>
 
 <script>
 {
@@ -488,6 +499,33 @@ function mindent() {
   frissit();
 }
 
+// ---------- visszavonás ----------
+let vvFn = null, vvIdo = null;
+function visszavonhato(szoveg, fn) {
+  vvFn = fn;
+  $("vv-szoveg").textContent = szoveg;
+  $("visszavon").classList.remove("rejtett");
+  clearTimeout(vvIdo);
+  vvIdo = setTimeout(() => { $("visszavon").classList.add("rejtett"); vvFn = null; }, 10000);
+}
+// ---------- számla beillesztése ----------
+function szamlaBe(be) {
+  if (!be || typeof be.nev !== "string" || !Array.isArray(be.tetelek)) throw new Error();
+  const szam = x => (typeof x === "number" && isFinite(x) && x >= 0 ? x : 0);
+  const s = ujSzamla(be.nev.slice(0, 60), {
+    gyujtoev: Number.isInteger(be.gyujtoev) ? be.gyujtoev : null,
+    befizetes: szam(be.befizetes), keszpenz: szam(be.keszpenz),
+    kpenz: ["USD", "EUR", "GBP", "HUF"].includes(be.kpenz) ? be.kpenz : "USD",
+    tetelek: be.tetelek.slice(0, 50).map(t => ({
+      id: ujId("t"), nev: String(t.nev || "Elem").slice(0, 60), jel: String(t.jel || "").toUpperCase().slice(0, 20),
+      penz: PENZEK.includes(t.penz) ? t.penz : "USD", cel: szam(t.cel), db: szam(t.db), ft: szam(t.ft), bek: szam(t.bek) })) });
+  const regi = adat.szamlak.findIndex(x => x.nev.trim().toLowerCase() === s.nev.trim().toLowerCase());
+  if (regi >= 0) { s.id = adat.szamlak[regi].id; s.naplo = adat.szamlak[regi].naplo || []; adat.szamlak[regi] = s; }
+  else adat.szamlak.push(s);
+  adat.aktiv = s.id;
+  return regi >= 0;
+}
+
 // ---------- események ----------
 document.addEventListener("input", ev => {
   const inp = ev.target, s = sz();
@@ -524,7 +562,18 @@ document.addEventListener("click", ev => {
     return;
   }
   const tor = ev.target.closest("[data-torol]");
-  if (tor) { const s = sz(); s.tetelek = s.tetelek.filter(t => t.id !== tor.dataset.torol); sorokRajz(); frissit(); mentsd(); }
+  if (tor) {
+    const s = sz(), hol = s.tetelek.findIndex(t => t.id === tor.dataset.torol);
+    if (hol < 0) return;
+    const [t] = s.tetelek.splice(hol, 1);
+    sorokRajz(); frissit(); mentsd();
+    visszavonhato(`Törölve: ${t.nev}`, () => {
+      const cel = adat.szamlak.find(x => x.id === s.id);
+      if (!cel) return;
+      cel.tetelek.splice(Math.min(hol, cel.tetelek.length), 0, t);
+      adat.aktiv = cel.id;
+    });
+  }
 });
 $("uj").addEventListener("click", () => {
   const id = ujId("t");
@@ -547,8 +596,10 @@ $("torolszamla").addEventListener("click", () => {
     setTimeout(() => $("torolszamla").textContent = "Ennek a számlának a törlése", 4000);
     return;
   }
-  adat.szamlak = adat.szamlak.filter(s => s.id !== sz().id);
+  const torolt = sz(), hol = adat.szamlak.indexOf(torolt);
+  adat.szamlak = adat.szamlak.filter(s => s.id !== torolt.id);
   adat.aktiv = adat.szamlak[0].id;
+  visszavonhato(`Törölve: ${torolt.nev}`, () => { adat.szamlak.splice(hol, 0, torolt); adat.aktiv = torolt.id; });
   torlesKer = 0; $("torolszamla").textContent = "Ennek a számlának a törlése";
   mindent(); mentsd();
 });
@@ -579,6 +630,22 @@ $("export").addEventListener("click", () => {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 });
+$("vv-gomb").addEventListener("click", () => {
+  if (!vvFn) return;
+  vvFn(); vvFn = null; clearTimeout(vvIdo);
+  $("visszavon").classList.add("rejtett");
+  mindent(); mentsd();
+});
+$("kodbe").addEventListener("click", () => {
+  try {
+    const j = JSON.parse($("kod").value.trim().replace(/[\u201c\u201d\u201e]/g, '"'));
+    const csere = szamlaBe(j.szamla || j);
+    $("kod").value = "";
+    mindent(); mentsd(); scrollTo({ top: 0 });
+    $("allapot").textContent = csere ? "A számlát frissítettem a kódból." : "Új számlát vettem fel a kódból.";
+    frissitArak(false);
+  } catch { $("kodbe").textContent = "Ez nem jó kód"; setTimeout(() => $("kodbe").textContent = "Beillesztés", 2000); }
+});
 $("importgomb").addEventListener("click", () => $("importfajl").click());
 $("importfajl").addEventListener("change", async ev => {
   const f = ev.target.files[0];
@@ -586,6 +653,7 @@ $("importfajl").addEventListener("change", async ev => {
   try {
     const j = JSON.parse(await f.text());
     if (j.adat && Array.isArray(j.adat.szamlak)) adat = j.adat;
+    else if (j.szamla) szamlaBe(j.szamla);
     else if (j.allapot && Array.isArray(j.allapot.tetelek)) adat = kezdo(j.allapot);   // régi, egyszámlás mentés
     else throw new Error();
     mindent(); mentsd();
