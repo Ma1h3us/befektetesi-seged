@@ -89,6 +89,24 @@ td{padding:7px 6px 7px 0;border-top:1px solid var(--line)}
 td.sz,th.sz{text-align:right}
 .ures{color:var(--muted);font-size:14px;margin:4px 0}
 .lab{color:var(--muted);font-size:13px;margin-top:8px}
+.hasonl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px;font-size:13px;color:var(--muted)}
+.hasonl b{display:block;font:700 20px "Pixelify Sans";color:var(--ink);margin-top:2px}
+.hasonl .itelet{grid-column:1/-1;font-size:14px;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.jel{display:inline-flex;gap:14px;align-items:center;font-size:12px;color:var(--muted);margin-top:6px}
+.jel i{display:inline-block;width:18px;height:0;border-top:2px solid var(--up);vertical-align:middle;margin-right:6px}
+.jel i.t{border-top:2px dashed #9aa3c7}
+.keret{display:grid;grid-template-columns:minmax(0,1fr) 9em;gap:10px;align-items:center;margin-bottom:12px}
+.keret label{font-size:14px;color:var(--muted)}
+.keret input{min-height:44px;font:16px Inter;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:0 12px;text-align:right}
+.megb{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--panel2)}
+.megb.uj{border-color:var(--accent)}
+.megb .fej2{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.megb .tip{font:700 18px "Pixelify Sans"}
+.megb .tip.v{color:var(--up)}.megb .tip.e{color:var(--down)}
+.megb ul{margin:8px 0;padding-left:18px;font-size:14px}
+.megb .gombok{display:flex;flex-wrap:wrap;gap:8px}
+.megb .gombok button{min-height:40px;font-size:14px}
+.megb .allapot{font-size:13px;color:var(--muted)}
 </style>
 <main>
   <section class="iroda" aria-label="Az iroda: nyolc ügynök az asztaloknál">
@@ -99,6 +117,7 @@ td.sz,th.sz{text-align:right}
       <h2>Egyenleg <span id="eg-al">virtuális pénz</span></h2>
       <div class="egyenleg" id="egyenleg">10 000,00 $</div>
       <div id="eg-valt" class="muted">Indulás: 10 000 $</div>
+      <div class="hasonl" id="hasonl"></div>
       <svg id="gorbe" role="img" aria-label="Az egyenleg alakulása"></svg>
     </section>
     <div class="ket">
@@ -113,12 +132,18 @@ td.sz,th.sz{text-align:right}
         <div class="lanc" id="lanc"></div>
       </section>
     </div>
+    <section class="kartya" id="megb-kartya">
+      <h2>Megbízások a Revolut X-re <span id="megb-al">félautomata</span></h2>
+      <p class="muted" style="margin:0 0 10px;font-size:14px">Amikor az asztal papíron vesz vagy elad, itt kész megbízást kapsz a <b>saját valódi keretedre</b> méretezve. Ha beadod, azt te teszed meg a Revolut X appban, az oldal nem köt helyetted.</p>
+      <div class="keret"><label for="keret">Valódi keretem (€)</label><input id="keret" inputmode="decimal" autocomplete="off" placeholder="pl. 50"></div>
+      <div id="megbizasok"><p class="ures">Még nincs megbízás. Akkor jön, amikor az asztal köt.</p></div>
+    </section>
     <section class="kartya">
       <h2>Pozíciók <span id="poz-al">0 nyitott</span></h2>
       <div id="pozik"><p class="ures">Nincs nyitott pozíció.</p></div>
       <h2 style="margin-top:18px">Utolsó kötések</h2>
       <div id="kotesek"><p class="ures">Még nem zárt le kötést.</p></div>
-      <p class="lab">Szabályok: kitörés a 20 gyertyás csúcs fölé, emelkedő trendben (50-es átlag fölött), csak long, tőkeáttétel nélkül. Kötésenként 1% kockázat, a stop 2 ATR-rel lejjebb, és együtt húzódik felfelé. Díj és csúszás: 0,15% oldalanként. Ez játék és tanulás, nem befektetési tanács.</p>
+      <p class="lab">A szaggatott vonal azt mutatja, mennyit érne a 10 000 $, ha az induláskor BTC-t vettél volna és csak tartod. Szabályok: kitörés a 20 gyertyás csúcs fölé, emelkedő trendben (50-es átlag fölött), csak long, tőkeáttétel nélkül. Kötésenként 1% kockázat, a stop 2 ATR-rel lejjebb, és együtt húzódik felfelé. Díj és csúszás: 0,15% oldalanként. Ez játék és tanulás, nem befektetési tanács.</p>
     </section>
   </div>
 </main>
@@ -155,8 +180,9 @@ const tolt = (k, a) => { try { return JSON.parse(localStorage.getItem(k)) ?? a; 
 const tarol = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
 let A = tolt(T_KULCS, null);
-if (!A || typeof A.keszpenz !== "number") A = { keszpenz: KEZDO, pozik: [], kotesek: [], naplo: [], gorbe: [[Date.now(), KEZDO]], elemzes: null, napKezd: null, nap: null, lehul: {} };
+if (!A || typeof A.keszpenz !== "number") A = { keszpenz: KEZDO, pozik: [], kotesek: [], naplo: [], gorbe: [[Date.now(), KEZDO, KEZDO]], elemzes: null, napKezd: null, nap: null, lehul: {}, bench: null, megb: [], indulas: Date.now() };
 let GY = tolt(G_KULCS, {});            // gyertyák piaconként: {bars:[{t,o,h,l,c}], ido}
+A.megb = A.megb || []; A.indulas = A.indulas || Date.now();
 const ARAK = {};                       // {k: {ar, valt}}
 let fut = true, dolgozik = false, aktiv = null, buborek = "", kor = 0, falPiac = 0;
 
@@ -317,6 +343,7 @@ const LEPESEK = [
         A.kotesek = A.kotesek.slice(0, 30);
         if (b) A.lehul[p.k] = b.at(-1).t;
         lepes.push(`${p.k} zárva ${arF(m, most)}-n, ${pnl >= 0 ? "+" : ""}${usd(pnl)}`);
+        ujMegb({ tip: "ELADÁS", k: p.k, ar: most });
       }
     }
     const j = c.jel;
@@ -325,13 +352,16 @@ const LEPESEK = [
       A.keszpenz -= j.db * be;
       A.pozik.push({ k: j.m.k, db: j.db, be, stop: j.stop, csucs: j.p, t: Date.now() });
       lepes.push(`Vétel: ${szam(j.db, j.p > 100 ? 5 : 2)} ${j.m.k} ${arF(j.m, j.p)}-n`);
+      ujMegb({ tip: "VÉTEL", k: j.m.k, ar: j.p, suly: j.db * j.p / egyenleg(), stop: j.stop });
     }
     naploz("vegre", lepes.length ? lepes.join(" · ") : "Nincs teendő, a stopok a helyükön.");
     ment(); pozRajz();
   }],
   ["fonok", async c => {
     const eg = egyenleg();
-    A.gorbe.push([Date.now(), eg]); A.gorbe = A.gorbe.slice(-600);
+    if (!A.bench && ar("BTC")) A.bench = { t: Date.now(), btc: ar("BTC") };
+    const tart = A.bench && ar("BTC") ? KEZDO * ar("BTC") / A.bench.btc : KEZDO;
+    A.gorbe.push([Date.now(), eg, tart]); A.gorbe = A.gorbe.slice(-600);
     naploz("fonok", `Egyenleg ${usd(eg)} (${szaz(eg / KEZDO - 1)}), ${A.pozik.length} nyitott pozíció. Folytatjuk.`);
     ment(); egyenlegRajz();
   }]];
@@ -364,18 +394,30 @@ function egyenlegRajz() {
   const eg = egyenleg(), v = eg / KEZDO - 1;
   $("egyenleg").textContent = usd(eg);
   $("eg-valt").innerHTML = `<span class="${v >= 0 ? "up" : "down"}">${esc(szaz(v))}</span> az induló 10 000 $-hoz képest · készpénz ${esc(usd(A.keszpenz))}`;
+  const tart = A.bench && ar("BTC") ? ar("BTC") / A.bench.btc - 1 : null, nap = Math.max(0, (Date.now() - A.indulas) / 864e5);
+  const kul = tart == null ? null : (v - tart);
+  $("hasonl").innerHTML = `<div>Asztal<b class="${v >= 0 ? "up" : "down"}">${esc(szaz(v))}</b></div>
+    <div>Csak BTC tartása<b class="${(tart ?? 0) >= 0 ? "up" : "down"}">${tart == null ? "–" : esc(szaz(tart))}</b></div>
+    <div>Futás óta<b>${esc(szam(nap, nap < 10 ? 1 : 0))} nap</b></div>
+    <div class="itelet">${tart == null ? "Az összehasonlítás az első teljes körrel indul."
+      : nap < 28 ? `Még korai ítélni: legalább 4 hét kell. Most az asztal ${kul >= 0 ? "jobban" : "rosszabbul"} áll ${esc(szam(Math.abs(kul) * 100))} százalékponttal.`
+      : kul > 0 ? `${esc(szam(nap, 0))} nap után az asztal ${esc(szam(kul * 100))} százalékponttal veri a sima tartást. Jöhet a félautomata mód kis kerettel.`
+      : `${esc(szam(nap, 0))} nap után a sima tartás ${esc(szam(-kul * 100))} százalékponttal jobb. Valódi pénzt erre a stratégiára nem érdemes tenni.`}</div>
+    <div class="jel" style="grid-column:1/-1"><span><i></i>asztal</span><span><i class="t"></i>BTC tartása</span></div>`;
   gorbeRajz();
 }
 function gorbeRajz() {
   const svg = $("gorbe"), w = svg.clientWidth || 300, h = 120, g = A.gorbe;
   if (g.length < 2) { svg.innerHTML = `<text x="${w / 2}" y="64" text-anchor="middle" fill="#9aa3c7" font-size="14">A görbe az első körrel indul</text>`; return; }
-  const ys = g.map(x => x[1]), lo = Math.min(...ys, KEZDO), hi = Math.max(...ys, KEZDO), span = hi - lo || 1;
-  const X = i => 2 + (w - 4) * i / (g.length - 1), Y = y => 8 + (h - 16) * (1 - (y - lo) / span);
+  const ys = g.map(x => x[1]), ts = g.map(x => x[2] ?? KEZDO), lo = Math.min(...ys, ...ts, KEZDO), hi = Math.max(...ys, ...ts, KEZDO), span = Math.max(hi - lo, KEZDO * 0.02);
+  const mid = (hi + lo) / 2, X = i => 2 + (w - 4) * i / (g.length - 1), Y = y => h / 2 - (h - 16) * (y - mid) / span;
   const d = g.map((p, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("");
   const szin = ys.at(-1) >= KEZDO ? "#3ddc97" : "#ff5d6c";
   svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
   svg.innerHTML = `<line x1="0" x2="${w}" y1="${Y(KEZDO)}" y2="${Y(KEZDO)}" stroke="#232c55" stroke-dasharray="4 4"/>
-    <path d="${d}L${X(g.length - 1)},${h}L2,${h}Z" fill="${szin}" opacity=".12"/><path d="${d}" fill="none" stroke="${szin}" stroke-width="2"/>`;
+    <path d="${d}L${X(g.length - 1)},${h}L2,${h}Z" fill="${szin}" opacity=".12"/>
+    <path d="${g.map((p, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(p[2] ?? KEZDO).toFixed(1)}`).join("")}" fill="none" stroke="#9aa3c7" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <path d="${d}" fill="none" stroke="${szin}" stroke-width="2"/>`;
 }
 new ResizeObserver(gorbeRajz).observe($("gorbe"));
 function elemzesRajz() {
@@ -407,6 +449,57 @@ function pozRajz() {
       return `<tr><td>${esc(k.nev)}</td><td class="sz">${esc(arF(m, k.be))}</td><td class="sz">${esc(arF(m, k.ki))}</td><td class="sz ${k.pnl >= 0 ? "up" : "down"}">${esc((k.pnl >= 0 ? "+" : "") + usd(k.pnl))}</td></tr>`; }).join("")}</tbody></table>`
     : `<p class="ures">Még nem zárt le kötést.</p>`;
 }
+
+// ---------- megbízások (félautomata) ----------
+const REVX = { BTC: "BTC-EUR", ETH: "ETH-EUR", XAU: "PAXG-EUR" };
+const eurUsd = () => ar("EUR") || 1.08;
+function ujMegb(m) {
+  A.megb.unshift({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t: Date.now(), all: "új", ...m });
+  A.megb = A.megb.slice(0, 20);
+  megbRajz();
+}
+function keret() { const v = parseFloat(String(tolt("asztal-keret", "")).replace(",", ".")); return v > 0 ? v : 0; }
+function megbSzoveg(m) {
+  const par = REVX[m.k];
+  if (!par) return null;
+  if (m.tip === "ELADÁS") return `Revolut X · ${par} · ELADÁS: a teljes ${m.k} pozíció, piaci áron`;
+  const k = keret(), eur = k * m.suly;
+  return `Revolut X · ${par} · VÉTEL: ${k ? szam(eur) + " €" : "a keret " + szam(m.suly * 100, 1) + "%-a"}, piaci áron · stop: ${szam(m.stop / eurUsd(), 2)} €`;
+}
+function megbRajz() {
+  const uj = A.megb.filter(m => m.all === "új").length;
+  document.title = (uj ? `(${uj}) ` : "") + "AI kereskedőasztal";
+  $("megb-al").textContent = uj ? `${uj} új` : "félautomata";
+  if (!A.megb.length) { $("megbizasok").innerHTML = `<p class="ures">Még nincs megbízás. Akkor jön, amikor az asztal köt.</p>`; return; }
+  const k = keret();
+  $("megbizasok").innerHTML = A.megb.slice(0, 6).map(m => {
+    const par = REVX[m.k], sz = megbSzoveg(m), v = m.tip === "VÉTEL";
+    const sorok = !par ? [`Ez a piac (${m.k}) nem kereskedhető a Revolut X-en, csak papíron fut.`]
+      : v ? [`Pár: <b>${esc(par)}</b>${m.k === "XAU" ? " (aranyhoz kötött token, nézd meg, elérhető-e)" : ""}`,
+             k ? `Összeg: <b>${esc(szam(k * m.suly))} €</b> (a ${esc(szam(k))} €-s kereted ${esc(szam(m.suly * 100, 1))}%-a)` : `Összeg: a kereted <b>${esc(szam(m.suly * 100, 1))}%-a</b>. Add meg fent a keretet.`,
+             `Stop (TP/SL-nél állítsd be): <b>${esc(szam(m.stop / eurUsd()))} €</b>`]
+      : [`Pár: <b>${esc(par)}</b>`, `Add el a teljes ${esc(m.k)} pozíciót piaci áron, és töröld a hozzá tartozó stopot.`];
+    return `<div class="megb ${m.all === "új" ? "uj" : ""}">
+      <div class="fej2"><span class="tip ${v ? "v" : "e"}">${esc(m.tip)} · ${esc(m.k)}</span><span class="allapot">${esc(ido(m.t))} · ${esc(m.all)}</span></div>
+      <ul>${sorok.map(x => `<li>${x}</li>`).join("")}</ul>
+      ${par && m.all === "új" ? `<div class="gombok"><button type="button" data-masol="${esc(m.id)}">Másolás</button><button type="button" data-allapot="beadva" data-id="${esc(m.id)}">Beadtam</button><button type="button" data-allapot="kihagyva" data-id="${esc(m.id)}">Kihagyom</button></div>` : ""}
+    </div>`;
+  }).join("");
+}
+$("megbizasok").addEventListener("click", async ev => {
+  const b = ev.target.closest("button");
+  if (!b) return;
+  if (b.dataset.masol) {
+    const m = A.megb.find(x => x.id === b.dataset.masol);
+    try { await navigator.clipboard.writeText(megbSzoveg(m)); b.textContent = "Kimásolva"; } catch { b.textContent = "Nem sikerült"; }
+    setTimeout(() => b.textContent = "Másolás", 1600);
+    return;
+  }
+  const m = A.megb.find(x => x.id === b.dataset.id);
+  if (m) { m.all = b.dataset.allapot; ment(); megbRajz(); }
+});
+$("keret").value = tolt("asztal-keret", "") || "";
+$("keret").addEventListener("input", () => { tarol("asztal-keret", $("keret").value.trim()); megbRajz(); });
 
 // ---------- pixel rajzolás ----------
 const BLOB = [
@@ -601,8 +694,8 @@ $("indit").addEventListener("click", () => {
 let nullazKer = 0;
 $("nullaz").addEventListener("click", () => {
   if (Date.now() - nullazKer > 4000) { nullazKer = Date.now(); $("nullaz").textContent = "Biztos? Koppints újra"; setTimeout(() => $("nullaz").textContent = "Nullázás", 4000); return; }
-  A = { keszpenz: KEZDO, pozik: [], kotesek: [], naplo: [], gorbe: [[Date.now(), KEZDO]], elemzes: null, napKezd: null, nap: null, lehul: {} };
-  ment(); $("nullaz").textContent = "Nullázás";
+  A = { keszpenz: KEZDO, pozik: [], kotesek: [], naplo: [], gorbe: [[Date.now(), KEZDO, KEZDO]], elemzes: null, napKezd: null, nap: null, lehul: {}, bench: null, megb: [], indulas: Date.now() };
+  ment(); megbRajz(); $("nullaz").textContent = "Nullázás";
   $("naplo").innerHTML = `<li class="ures" style="display:block;border:0">Újraindult 10 000 $-ral.</li>`;
   $("elemzes").textContent = "Még nincs elemzett jel.";
   ["el-k", "el-p", "el-m"].forEach(i => $(i).textContent = "–");
@@ -612,7 +705,7 @@ setInterval(() => { $("ora").textContent = new Date().toLocaleTimeString("hu-HU"
 setInterval(() => falPiac++, 8000);
 setInterval(korFut, KOR_MP * 1000);
 
-naploRajz(); elemzesRajz(); egyenlegRajz(); pozRajz(); lancRajz(); szalagRajz();
+naploRajz(); elemzesRajz(); egyenlegRajz(); pozRajz(); lancRajz(); szalagRajz(); megbRajz();
 $("ora").textContent = new Date().toLocaleTimeString("hu-HU", { hour: "2-digit", minute: "2-digit" });
 meretez();
 (document.fonts?.ready || Promise.resolve()).then(() => requestAnimationFrame(rajzol));
