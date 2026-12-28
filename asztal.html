@@ -35,6 +35,12 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-off
 .ora{font:700 18px "Pixelify Sans";padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
 #szerver{font-size:14px;color:var(--up);padding:10px 20px;border-bottom:1px solid var(--line);background:var(--panel2)}
 #szerver.hiba{color:var(--warn)}
+#korgomb{background:var(--accent);color:#0a0e1f;border-color:var(--accent)}
+#korgomb:disabled{opacity:.6}
+.kulcs{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin:10px 0}
+.kulcs input{min-height:44px;font:16px Inter;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:0 12px}
+#indit-kartya ol{margin:8px 0;padding-left:20px;font-size:14px;color:var(--muted)}
+#indit-kartya ol b{color:var(--ink)}
 .szalag{overflow:hidden;border-block:1px solid var(--line);background:var(--panel2);white-space:nowrap}
 .szalag .sor{display:inline-flex;gap:36px;padding:10px 0;animation:fut 40s linear infinite;font-variant-numeric:tabular-nums}
 .szalag b{font-weight:700;margin-right:8px}
@@ -49,6 +55,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-off
   <div class="cim"><div class="logo" aria-hidden="true">◆</div><div><h1>AI kereskedőasztal</h1><small>8 ügynök · egy asztal · papírpénz</small></div></div>
   <div class="jobb">
     <div class="ora" id="ora">--:--</div>
+    <button type="button" id="korgomb">Kör most</button>
     <a href="./" style="color:var(--muted);font-size:14px">Befektetési segéd</a>
   </div>
 </header>
@@ -132,6 +139,22 @@ td.sz,th.sz{text-align:right}
         <div class="lanc" id="lanc"></div>
       </section>
     </div>
+    <section class="kartya" id="indit-kartya">
+      <h2>Kör indítása most <span id="kulcs-al">nincs beállítva</span></h2>
+      <p class="muted" style="margin:0;font-size:14px">A „Kör most” gomb azonnal elindít egy kört a GitHubon, nem kell a következő negyedórára várni. Ehhez egyszer meg kell adnod egy GitHub-kulcsot, ami csak erre az egy repóra és csak futtatásra jó.</p>
+      <details id="kulcs-reszlet">
+        <summary style="cursor:pointer;min-height:40px;display:flex;align-items:center;color:var(--muted)">Kulcs beállítása</summary>
+        <ol>
+          <li>Nyisd meg: <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a></li>
+          <li>Név: <b>asztal gomb</b>, lejárat: amit szeretnél (pl. 90 nap)</li>
+          <li>Repository access: <b>Only select repositories</b> → <b>befektetesi-seged</b></li>
+          <li>Permissions → Repository permissions → <b>Actions: Read and write</b>. Mást ne kapcsolj be.</li>
+          <li>Generate token, másold ki, és illeszd be ide lent. A chatbe ne küldd el.</li>
+        </ol>
+        <div class="kulcs"><input id="ghkulcs" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…" aria-label="GitHub-kulcs"><button type="button" id="ghment">Mentés</button></div>
+        <p class="muted" style="margin:0;font-size:13px">A kulcs csak ezen az eszközön marad meg, a böngésző tárolójában. Ha törölni akarod, mentsd el üresen.</p>
+      </details>
+    </section>
     <section class="kartya" id="megb-kartya">
       <h2>Megbízások a Revolut X-re <span id="megb-al">félautomata</span></h2>
       <p class="muted" style="margin:0 0 10px;font-size:14px">Amikor az asztal papíron vesz vagy elad, itt kész megbízást kapsz a <b>saját valódi keretedre</b> méretezve. Ha beadod, azt te teszed meg a Revolut X appban, az oldal nem köt helyetted.</p>
@@ -522,6 +545,38 @@ AGENSEK.forEach(a => {
 setInterval(() => { $("ora").textContent = new Date().toLocaleTimeString("hu-HU", { hour: "2-digit", minute: "2-digit" }); }, 1000);
 setInterval(() => falPiac++, 8000);
 setInterval(betolt, 60e3);
+// ---------- kör indítása a GitHubon ----------
+const GH_KULCS = "asztal-ghkulcs";
+function kulcsJel() {
+  const van = !!tolt(GH_KULCS, "");
+  $("kulcs-al").textContent = van ? "a kulcs el van mentve" : "nincs beállítva";
+  $("ghkulcs").placeholder = van ? "a kulcs el van mentve" : "github_pat_…";
+}
+$("ghment").addEventListener("click", () => {
+  tarol(GH_KULCS, $("ghkulcs").value.trim()); $("ghkulcs").value = ""; kulcsJel();
+  if (tolt(GH_KULCS, "")) $("kulcs-reszlet").open = false;
+});
+$("korgomb").addEventListener("click", async () => {
+  const k = tolt(GH_KULCS, "");
+  if (!k) { $("kulcs-reszlet").open = true; $("indit-kartya").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+  const g = $("korgomb"); g.disabled = true; g.textContent = "Indítás…";
+  try {
+    const r = await fetch("https://api.github.com/repos/Ma1h3us/befektetesi-seged/actions/workflows/asztal.yml/dispatches", {
+      method: "POST", headers: { Authorization: "Bearer " + k, Accept: "application/vnd.github+json", "Content-Type": "application/json" },
+      body: JSON.stringify({ ref: "main" }) });
+    if (r.status === 401 || r.status === 403 || r.status === 404) throw new Error("A kulcs nem jó vagy lejárt. Állítsd be újra.");
+    if (r.status !== 204) throw new Error("A GitHub nem fogadta el (" + r.status + ").");
+    allapotJel("Kör elindítva. Kb. 1 perc, és itt lesz az eredménye.");
+    g.textContent = "Elindítva";
+    const eddig = A.kor;
+    for (let i = 0; i < 16 && A.kor === eddig; i++) { await varj(15000); await betolt(); }
+    if (A.kor === eddig) allapotJel("A kör még nem ért ide. A GitHub néha lassabban indít, nézz vissza pár perc múlva.", true);
+  } catch (e) {
+    allapotJel(e.message === "Failed to fetch" ? "Nem érem el a GitHubot." : e.message, true);
+    if (/kulcs/.test(e.message)) $("kulcs-reszlet").open = true;
+  } finally { g.disabled = false; g.textContent = "Kör most"; }
+});
+kulcsJel();
 setInterval(() => allapotJel(), 30e3);
 
 mindent(); lancRajz();
