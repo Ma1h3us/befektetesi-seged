@@ -24,7 +24,8 @@ const PIACOK = [
   { k: "LTC", nev: "LTC/USD", kr: "LTCUSD", kulcs: ["XLTCZUSD", "LTCUSD"] },
   { k: "XAU", nev: "Arany/USD", kr: "PAXGUSD", kulcs: ["PAXGUSD"] },
   { k: "EUR", nev: "EUR/USD", fx: true }];
-const KEZDO = 10000, GYERTYA_PERC = 30, DIJ = 0.0015, KOCKAZAT = 0.01, MAX_POZ = 3, MAX_SULY = 0.2;
+// Bátrabb tesztbeállítás: 1 órás gyertyák, 2% kockázat, legfeljebb 5 pozíció, egyenként 25%.
+const KEZDO = 10000, GYERTYA_PERC = 10, DIJ = 0.0015, KOCKAZAT = 0.02, MAX_POZ = 5, MAX_SULY = 0.25, NAPI_LIMIT = 0.06;
 
 // ---------- segédek ----------
 const varj = ms => new Promise(r => setTimeout(r, ms));
@@ -96,10 +97,10 @@ async function gyertyakLe() {
       bars.forEach((x, i) => { if (i) { x.o = bars[i - 1].c; x.h = Math.max(x.o, x.c); x.l = Math.min(x.o, x.c); } });
       GY[m.k] = { bars, ido: Date.now(), ido_kod: "1 nap" };
     } else {
-      const j = await json(`${KRAKEN}/OHLC?pair=${m.kr}&interval=240`);
+      const j = await json(`${KRAKEN}/OHLC?pair=${m.kr}&interval=60`);
       const kulcs = Object.keys(j.result).find(k => k !== "last");
       const bars = j.result[kulcs].slice(-200).map(r => ({ t: r[0] * 1000, o: +r[1], h: +r[2], l: +r[3], c: +r[4] }));
-      GY[m.k] = { bars, ido: Date.now(), ido_kod: "4 óra" };
+      GY[m.k] = { bars, ido: Date.now(), ido_kod: "1 óra" };
       await varj(1200);
     }
     n++;
@@ -159,8 +160,8 @@ const LEPESEK = [
     }
     const zart = GY[j.m.k].bars.slice(0, -1), r = rsi([...zart.map(x => x.c), j.p]);
     let nem = null;
-    if (r > 78) nem = `túlvett (RSI ${szam(r, 0)})`;
-    else if ((j.p - j.s50) / j.at > 6) nem = "túl messzire futott az átlagtól";
+    if (r > 85) nem = `túlvett (RSI ${szam(r, 0)})`;
+    else if ((j.p - j.s50) / j.at > 9) nem = "túl messzire futott az átlagtól";
     else if (c.ideges.includes(j.m.k)) nem = "túl ideges ma a piac";
     j.ok = !nem;
     A.elemzes = { t: Date.now(), piac: j.m.nev, pont: j.pont, igen: !nem, ar: j.p, ok: nem || `RSI ${szam(r, 0)}, trend felfelé. Legyen, de figyelek.` };
@@ -181,7 +182,7 @@ const LEPESEK = [
     if (!j || !j.ok) { mond("kock", `Rendben. Napi eredmény ${szaz(napi)}, ${A.pozik.length} nyitott pozíció.`); return; }
     let nem = null;
     if (A.pozik.length >= MAX_POZ) nem = `már ${MAX_POZ} pozíció nyitva`;
-    else if (napi <= -0.03) nem = "ma már 3%-ot buktunk, mára elég";
+    else if (napi <= -NAPI_LIMIT) nem = `ma már ${szam(NAPI_LIMIT * 100, 0)}%-ot buktunk, mára elég`;
     else if (A.keszpenz < j.db * j.p * (1 + DIJ)) nem = "nincs rá elég készpénz";
     j.mehet = !nem;
     mond("kock", nem ? `NEM. ${nem[0].toUpperCase() + nem.slice(1)}.` : "Átengedem. Tőkeáttétel nincs, a stop a helyén.", true);
