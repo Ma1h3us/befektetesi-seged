@@ -144,18 +144,20 @@ async function korFut(A, GY) {
     ["szken", async c => {
       const jok = [];
       let csucs = null, eses = null;
+      const esTele = A.pozik.filter(p => p.strat === "eses").length >= ESES_MAX_POZ;   // ilyenkor ne nyomja el a kitöréseket
       for (const m of PIACOK) {
         const b = GY[m.k]?.bars, p = ar(m.k);
         if (!b || b.length < 55 || !p || Date.now() - GY[m.k].ido > 2 * 3600e3) continue;
         if (A.pozik.some(x => x.k === m.k) || (A.lehul[m.k] && A.lehul[m.k] >= b.at(-1).t)) continue;
         const { ki, es } = jelKeres(b.slice(0, -1), p, m.fx);
-        for (const x of [ki, es]) if (x?.jo) jok.push({ m, ...x });
+        for (const x of [ki, es]) if (x?.jo && !(x === es && esTele)) jok.push({ m, ...x });
         if (ki && (!csucs || p / ki.cs > csucs.p / csucs.cs)) csucs = { m, ...ki };
         if (es && (!eses || es.r < eses.r)) eses = { m, ...es };
       }
       jok.sort((a, b) => b.pont - a.pont);
       const j = c.jel = jok[0] || null;
       if (j) mond("szken", j.strat === "eses" ? `${j.m.nev}: beesett (RSI ${szam(j.r, 0)}) és fordul felfelé, pontszám ${j.pont}` : `${j.m.nev}: kitörés ${arF(j.m, j.cs)} fölé, pontszám ${j.pont}`);
+      else if (esTele) mond("szken", `Megvan a ${ESES_MAX_POZ} esésvétel, most csak kitörést keresek.` + (csucs ? ` Csúcshoz legközelebb ${csucs.m.nev} (${szaz(csucs.p / csucs.cs - 1)}).` : ""));
       else if (eses && eses.r <= ESES_RSI) mond("szken", `${eses.m.nev} beesett (RSI ${szam(eses.r, 0)}), de még nem fordult. Vétel ${arF(eses.m, eses.fordulo)} fölött.`);
       else mond("szken", csucs ? `Nincs jel. Csúcshoz legközelebb ${csucs.m.nev} (${szaz(csucs.p / csucs.cs - 1)})` + (eses ? `, legjobban beesve ${eses.m.nev} (RSI ${szam(eses.r, 0)})` : "") : "Nincs elég adat a jelhez.");
     }],
@@ -254,8 +256,9 @@ async function korFut(A, GY) {
   A.utolsoKor = korUzenetek;
   // naplóba kerül: minden kötés, minden új jel (ugyanaz a jel óránként egyszer), a hiba kezdete, és negyedóránként egy csendes kör
   const jel = c.jel ? [c.jel.m.k, c.jel.strat, !!c.jel.ok, !!c.jel.mehet].join(":") : "";
-  const ujJel = jel && (!A.jel || A.jel.mi !== jel || t - A.jel.t > 3600e3);
-  if (ujJel) A.jel = { mi: jel, t };
+  A.jelek = Object.fromEntries(Object.entries(A.jelek || {}).filter(([, x]) => t - x < 3600e3));
+  const ujJel = jel && !A.jelek[jel];
+  if (ujJel) A.jelek[jel] = t;
   if (kotes || ujJel || (hiba && !A.hibas) || Date.now() - (A.naplo[0]?.t || 0) > 14 * 60e3) {
     A.naplo.unshift(...korUzenetek.slice().reverse().map(u => ({ t, ...u })));
     A.naplo = A.naplo.slice(0, 200);
