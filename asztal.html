@@ -33,7 +33,8 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-off
 .fej small{display:block;color:var(--muted);font-size:14px;margin-top:4px}
 .fej .jobb{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .ora{font:700 18px "Pixelify Sans";padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
-#indit[aria-pressed=true]{background:var(--accent);color:#0a0e1f;border-color:var(--accent)}
+#szerver{font-size:14px;color:var(--up);padding:10px 20px;border-bottom:1px solid var(--line);background:var(--panel2)}
+#szerver.hiba{color:var(--warn)}
 .szalag{overflow:hidden;border-block:1px solid var(--line);background:var(--panel2);white-space:nowrap}
 .szalag .sor{display:inline-flex;gap:36px;padding:10px 0;animation:fut 40s linear infinite;font-variant-numeric:tabular-nums}
 .szalag b{font-weight:700;margin-right:8px}
@@ -48,15 +49,14 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-off
   <div class="cim"><div class="logo" aria-hidden="true">◆</div><div><h1>AI kereskedőasztal</h1><small>8 ügynök · egy asztal · papírpénz</small></div></div>
   <div class="jobb">
     <div class="ora" id="ora">--:--</div>
-    <button type="button" id="indit" aria-pressed="true">Asztal fut</button>
-    <button type="button" id="nullaz">Nullázás</button>
     <a href="./" style="color:var(--muted);font-size:14px">Befektetési segéd</a>
   </div>
 </header>
+<div id="szerver" role="status">Az ügynökök állapotának betöltése…</div>
 <div class="szalag" aria-label="Élő árfolyamok"><div class="sor" id="szalag"><span class="muted">Árfolyamok betöltése…</span></div></div>
 <section class="hir">
   <div class="arcok" id="arcok" aria-hidden="true"></div>
-  <p><strong>Nyolc ügynök dolgozik egy asztalnál.</strong> 12 piacot figyelnek (10 kripto, arany, EUR/USD), percenként frissítve. Letöltik az árakat, nézik a hangulatot, jelet keresnek, belekötnek mindenbe, és csak akkor kötnek, ha a Kockázatőr is rábólint. Mindez <strong>10 000 $ virtuális pénzzel</strong> történik, valódi pénz nem mozog. Csak akkor dolgoznak, amikor ez az oldal nyitva van.</p>
+  <p><strong>Nyolc ügynök dolgozik egy asztalnál.</strong> 12 piacot figyelnek (10 kripto, arany, EUR/USD), percenként. Letöltik az árakat, nézik a hangulatot, jelet keresnek, belekötnek mindenbe, és csak akkor kötnek, ha a Kockázatőr is rábólint. Mindez <strong>10 000 $ virtuális pénzzel</strong> történik, valódi pénz nem mozog. <strong>Éjjel-nappal dolgoznak a GitHubon</strong>, ez az oldal percenként megmutatja, mit csináltak.</p>
 </section>
 
 <style>
@@ -152,18 +152,9 @@ td.sz,th.sz{text-align:right}
 {
 // ---------- beállítások ----------
 const PIACOK = [
-  { k: "BTC", nev: "BTC/USD", cg: "bitcoin" },
-  { k: "ETH", nev: "ETH/USD", cg: "ethereum" },
-  { k: "SOL", nev: "SOL/USD", cg: "solana" },
-  { k: "XRP", nev: "XRP/USD", cg: "ripple" },
-  { k: "ADA", nev: "ADA/USD", cg: "cardano" },
-  { k: "DOGE", nev: "DOGE/USD", cg: "dogecoin" },
-  { k: "AVAX", nev: "AVAX/USD", cg: "avalanche-2" },
-  { k: "LINK", nev: "LINK/USD", cg: "chainlink" },
-  { k: "DOT", nev: "DOT/USD", cg: "polkadot" },
-  { k: "LTC", nev: "LTC/USD", cg: "litecoin" },
-  { k: "XAU", nev: "Arany/USD", cg: "pax-gold" },
-  { k: "EUR", nev: "EUR/USD", fx: true }];
+  { k: "BTC", nev: "BTC/USD" }, { k: "ETH", nev: "ETH/USD" }, { k: "SOL", nev: "SOL/USD" }, { k: "XRP", nev: "XRP/USD" },
+  { k: "ADA", nev: "ADA/USD" }, { k: "DOGE", nev: "DOGE/USD" }, { k: "AVAX", nev: "AVAX/USD" }, { k: "LINK", nev: "LINK/USD" },
+  { k: "DOT", nev: "DOT/USD" }, { k: "LTC", nev: "LTC/USD" }, { k: "XAU", nev: "Arany/USD" }, { k: "EUR", nev: "EUR/USD", fx: true }];
 const AGENSEK = [
   { id: "gyujto", nev: "Gyűjtő",     tag: "GYŰJTŐ",  szin: "#a78bfa", acc: "antenna" },
   { id: "hir",    nev: "Hírmondó",   tag: "HÍR",     szin: "#34d399", acc: "headset" },
@@ -174,8 +165,8 @@ const AGENSEK = [
   { id: "vegre",  nev: "Végrehajtó", tag: "VÉGRE",   szin: "#facc15", acc: "cap2" },
   { id: "fonok",  nev: "Főnök",      tag: "FŐNÖK",   szin: "#e2e8f0", acc: "crown" }];
 const AG = Object.fromEntries(AGENSEK.map(a => [a.id, a]));
-const KEZDO = 10000, KOR_MP = 60, GYERTYA_PERC = 30, DIJ = 0.0015, KOCKAZAT = 0.01, MAX_POZ = 3, MAX_SULY = 0.2;
-const T_KULCS = "asztal-v1", G_KULCS = "asztal-gyertyak";
+const KEZDO = 10000;
+const ADAT_URL = "https://raw.githubusercontent.com/Ma1h3us/befektetesi-seged/adat/allapot.json";
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const szam = (x, d = 2) => x.toLocaleString("hu-HU", { minimumFractionDigits: d, maximumFractionDigits: d }).replace(/\u00a0/g, " ").replace("-", "−");
@@ -187,208 +178,47 @@ const varj = ms => new Promise(r => setTimeout(r, ms));
 const tolt = (k, a) => { try { return JSON.parse(localStorage.getItem(k)) ?? a; } catch { return a; } };
 const tarol = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
-let A = tolt(T_KULCS, null);
-if (!A || typeof A.keszpenz !== "number") A = { keszpenz: KEZDO, pozik: [], kotesek: [], naplo: [], gorbe: [[Date.now(), KEZDO, KEZDO]], elemzes: null, napKezd: null, nap: null, lehul: {}, bench: null, megb: [], indulas: Date.now() };
-let GY = tolt(G_KULCS, {});            // gyertyák piaconként: {bars:[{t,o,h,l,c}], ido}
-A.megb = A.megb || []; A.indulas = A.indulas || Date.now();
-const ARAK = {};                       // {k: {ar, valt}}
-let fut = true, dolgozik = false, aktiv = null, buborek = "", kor = 0, falPiac = 0;
-
-// ---------- indikátorok ----------
-const sma = (a, n) => a.length < n ? null : a.slice(-n).reduce((s, x) => s + x, 0) / n;
-function atr(b, n = 14) {
-  if (b.length < n + 1) return null;
-  let s = 0;
-  for (let i = b.length - n; i < b.length; i++) s += Math.max(b[i].h - b[i].l, Math.abs(b[i].h - b[i - 1].c), Math.abs(b[i].l - b[i - 1].c));
-  return s / n;
-}
-function rsi(c, n = 14) {
-  if (c.length < n + 1) return null;
-  let f = 0, l = 0;
-  for (let i = c.length - n; i < c.length; i++) { const d = c[i] - c[i - 1]; if (d > 0) f += d; else l -= d; }
-  return l === 0 ? 100 : 100 - 100 / (1 + f / l);
-}
-
-// ---------- adatok ----------
-async function json(url) {
-  const r = await fetch(url);
-  if (r.status === 429) throw new Error("túl sok lekérés, kicsit várok");
-  if (!r.ok) throw new Error("hiba " + r.status);
-  return r.json();
-}
-async function arakLe() {
-  const ids = PIACOK.filter(m => m.cg).map(m => m.cg).join(",");
-  const j = await json(`https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd&include_24hr_change=true`);
-  for (const m of PIACOK) if (m.cg && j[m.cg]) ARAK[m.k] = { ar: j[m.cg].usd, valt: (j[m.cg].usd_24h_change || 0) / 100 };
-  const fx = PIACOK.find(m => m.fx), b = GY[fx.k]?.bars;
-  try {
-    const f = await json("https://api.frankfurter.dev/v1/latest?from=EUR&to=USD");
-    const elozo = b && b.length > 1 ? (b.at(-1).t >= Date.parse(f.date) ? b.at(-2).c : b.at(-1).c) : f.rates.USD;
-    ARAK[fx.k] = { ar: f.rates.USD, valt: f.rates.USD / elozo - 1 };
-  } catch {}
-}
-async function gyertyakLe() {
-  let n = 0;
-  for (const m of PIACOK) {
-    const g = GY[m.k];
-    if (g && Date.now() - g.ido < GYERTYA_PERC * 60e3) continue;
-    if (m.fx) {
-      const tol = new Date(Date.now() - 200 * 864e5).toISOString().slice(0, 10);
-      const j = await json(`https://api.frankfurter.dev/v1/${tol}..?from=EUR&to=USD`);
-      const bars = Object.entries(j.rates).map(([d, r]) => ({ t: Date.parse(d), o: r.USD, h: r.USD, l: r.USD, c: r.USD }));
-      bars.forEach((x, i) => { if (i) { x.o = bars[i - 1].c; x.h = Math.max(x.o, x.c); x.l = Math.min(x.o, x.c); } });
-      GY[m.k] = { bars, ido: Date.now(), ido_kod: "1 nap" };
-    } else {
-      const j = await json(`https://api.coingecko.com/api/v3/coins/${m.cg}/ohlc?vs_currency=usd&days=30`);
-      GY[m.k] = { bars: j.map(([t, o, h, l, c]) => ({ t, o, h, l, c })), ido: Date.now(), ido_kod: "4 óra" };
-      await varj(3000);
-    }
-    n++;
-  }
-  tarol(G_KULCS, GY);
-  return n;
-}
+// Az ügynökök a GitHubon dolgoznak; ez az oldal csak megjeleníti az állapotukat.
+const URES = { keszpenz: KEZDO, pozik: [], kotesek: [], naplo: [], gorbe: [], elemzes: null, megb: [], indulas: Date.now(), arak: {}, fal: {}, utolsoKor: [], kor: 0 };
+let A = tolt("asztal-szerver", null) || URES;
+let ARAK = A.arak || {}, GY = {};
+let fut = false, aktiv = null, buborek = "", falPiac = 0, jatszik = false, utolsoLatott = A.kor || 0;
+const MEGB_ALL = tolt("asztal-megb-all", {});
+function falBe() { GY = Object.fromEntries(Object.entries(A.fal || {}).map(([k, f]) => [k, { ido_kod: f.ido_kod, bars: f.bars.map(([t, o, h, l, c]) => ({ t, o, h, l, c })) }])); }
+falBe();
 const ar = k => ARAK[k]?.ar ?? GY[k]?.bars?.at(-1)?.c ?? null;
-
-// ---------- könyvelés ----------
 const egyenleg = () => A.keszpenz + A.pozik.reduce((s, p) => s + p.db * (ar(p.k) ?? p.be), 0);
-function naploz(ag, msg) {
-  A.naplo.unshift({ t: Date.now(), ag, msg });
-  A.naplo = A.naplo.slice(0, 120);
-  buborek = msg;
-  naploRajz();
-}
-function ment() { tarol(T_KULCS, A); }
 
-// ---------- a nyolc lépés ----------
-const LEPESEK = [
-  ["gyujto", async c => {
-    await arakLe();
-    let uj = 0;
-    try { uj = await gyertyakLe(); } catch (e) { c.gyHiba = e.message; }
-    const b = ARAK.BTC;
-    naploz("gyujto", (b ? `BTC ${szam(b.ar, 0)} $ · ` : "") + `${Object.keys(ARAK).length} piac frissítve` + (uj ? `, ${uj} grafikon újratöltve` : "") + (c.gyHiba ? ` (grafikon: ${c.gyHiba})` : ""));
-  }],
-  ["hir", async c => {
-    const v = PIACOK.map(m => ARAK[m.k]?.valt).filter(x => x != null);
-    const atl = v.length ? v.reduce((s, x) => s + x, 0) / v.length : 0;
-    c.ideges = PIACOK.filter(m => Math.abs(ARAK[m.k]?.valt ?? 0) > 0.06).map(m => m.k);
-    const hang = atl > 0.01 ? "derűs" : atl < -0.01 ? "borús" : "semleges";
-    naploz("hir", `Hangulat: ${hang} (${szaz(atl)} 24 óra alatt)` + (c.ideges.length ? ` · ideges: ${c.ideges.join(", ")}` : ""));
-  }],
-  ["szken", async c => {
-    const jelek = [];
-    for (const m of PIACOK) {
-      const b = GY[m.k]?.bars, p = ar(m.k);
-      if (!b || b.length < 55 || !p) continue;
-      if (A.pozik.some(x => x.k === m.k) || (A.lehul[m.k] && A.lehul[m.k] >= b.at(-1).t)) continue;
-      const zart = b.slice(0, -1), cs = Math.max(...zart.slice(-20).map(x => x.h));
-      const s50 = sma(zart.map(x => x.c), 50), at = atr(zart);
-      if (!at || !s50) continue;
-      const pont = Math.round(Math.max(0, Math.min(100, 50 + 25 * (p - cs) / at + 20 * (p / s50 - 1) / (at / p) / 10)));
-      jelek.push({ m, p, cs, s50, at, pont, jo: p > cs && p > s50 });
-    }
-    const jok = jelek.filter(x => x.jo).sort((a, b) => b.pont - a.pont);
-    c.jel = jok[0] || null;
-    if (c.jel) naploz("szken", `${c.jel.m.nev}: kitörés ${arF(c.jel.m, c.jel.cs)} fölé, pontszám ${c.jel.pont}`);
-    else {
-      const kozel = jelek.sort((a, b) => (b.p / b.cs) - (a.p / a.cs))[0];
-      naploz("szken", kozel ? `Nincs jel. Legközelebb: ${kozel.m.nev}, ${szaz(kozel.p / kozel.cs - 1)} a csúcstól` : "Nincs elég adat a jelhez.");
-    }
-  }],
-  ["kotek", async c => {
-    const j = c.jel;
-    if (!j) {
-      const p = A.pozik[0];
-      const mond = p ? (ar(p.k) < p.be ? `A ${p.k} még mindig a belépő alatt van. Mondtam.` : `A ${p.k} pluszban van, de ez még semmit nem jelent.`)
-        : ["Jel nélkül nincs mibe belekötnöm. Ez is gyanús.", "A semmittevés is döntés. Most jó döntés.", "Ha nincs jel, ne találjunk ki egyet."][kor % 3];
-      naploz("kotek", mond); return;
-    }
-    const zart = GY[j.m.k].bars.slice(0, -1), r = rsi([...zart.map(x => x.c), j.p]);
-    let nem = null;
-    if (r > 78) nem = `túlvett (RSI ${szam(r, 0)})`;
-    else if ((j.p - j.s50) / j.at > 6) nem = "túl messzire futott az átlagtól";
-    else if (c.ideges.includes(j.m.k)) nem = "túl ideges ma a piac";
-    j.ok = !nem;
-    A.elemzes = { t: Date.now(), piac: j.m.nev, pont: j.pont, igen: !nem, ar: j.p, ok: nem || `RSI ${szam(r, 0)}, trend felfelé. Legyen, de figyelek.` };
-    naploz("kotek", nem ? `NEM: ${j.m.k} ${nem}.` : `IGEN, ${j.m.k} mehet. De ha rossz lesz, én szóltam.`);
-    elemzesRajz();
-  }],
-  ["meret", async c => {
-    const j = c.jel;
-    if (!j || !j.ok) { naploz("meret", "Nincs mit méreteznem."); return; }
-    const eg = egyenleg(), stop = j.p - 2 * j.at;
-    j.db = Math.min(eg * KOCKAZAT / (j.p - stop), eg * MAX_SULY / j.p);
-    j.stop = stop;
-    naploz("meret", `${szam(j.db, j.p > 100 ? 5 : 2)} ${j.m.k} ≈ ${usd(j.db * j.p)}, stop ${arF(j.m, stop)}, kockázat ${usd(j.db * (j.p - stop))}`);
-  }],
-  ["kock", async c => {
-    const j = c.jel, eg = egyenleg();
-    const ma = new Date().toDateString();
-    if (A.nap !== ma) { A.nap = ma; A.napKezd = eg; }
-    const napi = eg / A.napKezd - 1;
-    if (!j || !j.ok) { naploz("kock", `Rendben. Napi eredmény ${szaz(napi)}, ${A.pozik.length} nyitott pozíció.`); return; }
-    let nem = null;
-    if (A.pozik.length >= MAX_POZ) nem = `már ${MAX_POZ} pozíció nyitva`;
-    else if (napi <= -0.03) nem = "ma már 3%-ot buktunk, mára elég";
-    else if (A.keszpenz < j.db * j.p * (1 + DIJ)) nem = "nincs rá elég készpénz";
-    j.mehet = !nem;
-    naploz("kock", nem ? `NEM. ${nem[0].toUpperCase() + nem.slice(1)}.` : "Átengedem. Tőkeáttétel nincs, a stop a helyén.");
-  }],
-  ["vegre", async c => {
-    const lepes = [];
-    for (const p of [...A.pozik]) {
-      const most = ar(p.k), m = PIACOK.find(x => x.k === p.k), b = GY[p.k]?.bars;
-      if (!most) continue;
-      p.csucs = Math.max(p.csucs, most);
-      const at = b ? atr(b.slice(0, -1)) : null;
-      if (at) p.stop = Math.max(p.stop, p.csucs - 2.5 * at);
-      if (most <= p.stop) {
-        const ki = most * (1 - DIJ), pnl = p.db * (ki - p.be);
-        A.keszpenz += p.db * ki;
-        A.pozik = A.pozik.filter(x => x !== p);
-        A.kotesek.unshift({ k: p.k, nev: m.nev, be: p.be, ki, db: p.db, pnl, t: Date.now() });
-        A.kotesek = A.kotesek.slice(0, 30);
-        if (b) A.lehul[p.k] = b.at(-1).t;
-        lepes.push(`${p.k} zárva ${arF(m, most)}-n, ${pnl >= 0 ? "+" : ""}${usd(pnl)}`);
-        ujMegb({ tip: "ELADÁS", k: p.k, ar: most });
-      }
-    }
-    const j = c.jel;
-    if (j && j.ok && j.mehet) {
-      const be = j.p * (1 + DIJ);
-      A.keszpenz -= j.db * be;
-      A.pozik.push({ k: j.m.k, db: j.db, be, stop: j.stop, csucs: j.p, t: Date.now() });
-      lepes.push(`Vétel: ${szam(j.db, j.p > 100 ? 5 : 2)} ${j.m.k} ${arF(j.m, j.p)}-n`);
-      ujMegb({ tip: "VÉTEL", k: j.m.k, ar: j.p, suly: j.db * j.p / egyenleg(), stop: j.stop });
-    }
-    naploz("vegre", lepes.length ? lepes.join(" · ") : "Nincs teendő, a stopok a helyükön.");
-    ment(); pozRajz();
-  }],
-  ["fonok", async c => {
-    const eg = egyenleg();
-    if (!A.bench && ar("BTC")) A.bench = { t: Date.now(), btc: ar("BTC") };
-    const tart = A.bench && ar("BTC") ? KEZDO * ar("BTC") / A.bench.btc : KEZDO;
-    A.gorbe.push([Date.now(), eg, tart]); A.gorbe = A.gorbe.slice(-600);
-    naploz("fonok", `Egyenleg ${usd(eg)} (${szaz(eg / KEZDO - 1)}), ${A.pozik.length} nyitott pozíció. Folytatjuk.`);
-    ment(); egyenlegRajz();
-  }]];
-
-async function korFut() {
-  if (dolgozik || !fut) return;
-  dolgozik = true; kor++;
-  const c = {};
-  for (const [id, fn] of LEPESEK) {
-    if (!fut) break;
-    aktiv = id; buborek = "…"; lancRajz();
-    try { await fn(c); }
-    catch (e) { naploz(id, "Hiba: " + (e.message === "Failed to fetch" ? "nem érem el az árfolyamokat" : e.message)); if (id === "gyujto") { await varj(2500); break; } }
-    szalagRajz();
-    await varj(2600);
-  }
-  aktiv = null; buborek = ""; lancRajz();
-  dolgozik = false;
+async function betolt() {
+  try {
+    const r = await fetch(`${ADAT_URL}?t=${Date.now()}`, { cache: "no-store" });
+    if (r.status === 404) { allapotJel("Az ügynökök még nem futottak le. Az első kör 15 percen belül indul."); return; }
+    if (!r.ok) throw new Error(r.status);
+    const uj = await r.json();
+    if (typeof uj.keszpenz !== "number") throw new Error("hibás adat");
+    A = uj; ARAK = A.arak || {}; falBe();
+    tarol("asztal-szerver", A);
+    mindent();
+    if (A.kor !== utolsoLatott) { utolsoLatott = A.kor; lejatszas(); }
+  } catch (e) { allapotJel("Nem érem el az ügynökök adatait. A legutóbbi állapotot mutatom.", true); }
 }
+async function lejatszas() {
+  if (jatszik || !A.utolsoKor?.length) return;
+  jatszik = true;
+  for (const u of A.utolsoKor) { aktiv = u.ag; buborek = u.msg; lancRajz(); await varj(2600); }
+  aktiv = null; buborek = ""; lancRajz(); jatszik = false;
+}
+function allapotJel(s, hiba) {
+  const el = $("szerver");
+  if (s) { el.textContent = s; el.classList.toggle("hiba", !!hiba); return; }
+  const kor = A.frissitve ? (Date.now() - A.frissitve) / 60e3 : null;
+  fut = kor !== null && kor < 20;
+  el.classList.toggle("hiba", !fut);
+  el.textContent = kor === null ? "Az ügynökök még nem futottak le." : fut
+    ? `Az ügynökök dolgoznak · utolsó kör ${ido(A.frissitve)} · ${A.kor}. kör`
+    : `Az utolsó kör ${ido(A.frissitve)}-kor volt. A GitHub időzítője késhet, hamarosan folytatják.`;
+}
+function mindent() { naploRajz(); elemzesRajz(); egyenlegRajz(); pozRajz(); szalagRajz(); megbRajz(); allapotJel(); }
 
 // ---------- jobb oldal ----------
 function szalagRajz() {
@@ -459,13 +289,9 @@ function pozRajz() {
 }
 
 // ---------- megbízások (félautomata) ----------
-const REVX = Object.fromEntries(PIACOK.filter(m => m.cg).map(m => [m.k, (m.k === "XAU" ? "PAXG" : m.k) + "-EUR"]));
+const REVX = Object.fromEntries(PIACOK.filter(m => !m.fx).map(m => [m.k, (m.k === "XAU" ? "PAXG" : m.k) + "-EUR"]));
+const allap = m => MEGB_ALL[m.id] || (Date.now() - m.t > 6 * 3600e3 ? "lejárt" : "új");
 const eurUsd = () => ar("EUR") || 1.08;
-function ujMegb(m) {
-  A.megb.unshift({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t: Date.now(), all: "új", ...m });
-  A.megb = A.megb.slice(0, 20);
-  megbRajz();
-}
 function keret() { const v = parseFloat(String(tolt("asztal-keret", "")).replace(",", ".")); return v > 0 ? v : 0; }
 function megbSzoveg(m) {
   const par = REVX[m.k];
@@ -475,7 +301,7 @@ function megbSzoveg(m) {
   return `Revolut X · ${par} · VÉTEL: ${k ? szam(eur) + " €" : "a keret " + szam(m.suly * 100, 1) + "%-a"}, piaci áron · stop: ${szam(m.stop / eurUsd(), 2)} €`;
 }
 function megbRajz() {
-  const uj = A.megb.filter(m => m.all === "új").length;
+  const uj = A.megb.filter(m => allap(m) === "új").length;
   document.title = (uj ? `(${uj}) ` : "") + "AI kereskedőasztal";
   $("megb-al").textContent = uj ? `${uj} új` : "félautomata";
   if (!A.megb.length) { $("megbizasok").innerHTML = `<p class="ures">Még nincs megbízás. Akkor jön, amikor az asztal köt.</p>`; return; }
@@ -487,10 +313,10 @@ function megbRajz() {
              k ? `Összeg: <b>${esc(szam(k * m.suly))} €</b> (a ${esc(szam(k))} €-s kereted ${esc(szam(m.suly * 100, 1))}%-a)` : `Összeg: a kereted <b>${esc(szam(m.suly * 100, 1))}%-a</b>. Add meg fent a keretet.`,
              `Stop (TP/SL-nél állítsd be): <b>${esc(szam(m.stop / eurUsd()))} €</b>`]
       : [`Pár: <b>${esc(par)}</b>`, `Add el a teljes ${esc(m.k)} pozíciót piaci áron, és töröld a hozzá tartozó stopot.`];
-    return `<div class="megb ${m.all === "új" ? "uj" : ""}">
-      <div class="fej2"><span class="tip ${v ? "v" : "e"}">${esc(m.tip)} · ${esc(m.k)}</span><span class="allapot">${esc(ido(m.t))} · ${esc(m.all)}</span></div>
+    return `<div class="megb ${allap(m) === "új" ? "uj" : ""}">
+      <div class="fej2"><span class="tip ${v ? "v" : "e"}">${esc(m.tip)} · ${esc(m.k)}</span><span class="allapot">${esc(ido(m.t))} · ${esc(allap(m))}</span></div>
       <ul>${sorok.map(x => `<li>${x}</li>`).join("")}</ul>
-      ${par && m.all === "új" ? `<div class="gombok"><button type="button" data-masol="${esc(m.id)}">Másolás</button><button type="button" data-allapot="beadva" data-id="${esc(m.id)}">Beadtam</button><button type="button" data-allapot="kihagyva" data-id="${esc(m.id)}">Kihagyom</button></div>` : ""}
+      ${par && allap(m) === "új" ? `<div class="gombok"><button type="button" data-masol="${esc(m.id)}">Másolás</button><button type="button" data-allapot="beadva" data-id="${esc(m.id)}">Beadtam</button><button type="button" data-allapot="kihagyva" data-id="${esc(m.id)}">Kihagyom</button></div>` : ""}
     </div>`;
   }).join("");
 }
@@ -504,7 +330,7 @@ $("megbizasok").addEventListener("click", async ev => {
     return;
   }
   const m = A.megb.find(x => x.id === b.dataset.id);
-  if (m) { m.all = b.dataset.allapot; ment(); megbRajz(); }
+  if (m) { MEGB_ALL[m.id] = b.dataset.allapot; tarol("asztal-megb-all", MEGB_ALL); megbRajz(); }
 });
 $("keret").value = tolt("asztal-keret", "") || "";
 $("keret").addEventListener("input", () => { tarol("asztal-keret", $("keret").value.trim()); megbRajz(); });
@@ -693,31 +519,16 @@ AGENSEK.forEach(a => {
 });
 
 // ---------- vezérlés ----------
-$("indit").addEventListener("click", () => {
-  fut = !fut;
-  $("indit").setAttribute("aria-pressed", fut);
-  $("indit").textContent = fut ? "Asztal fut" : "Asztal áll";
-  if (fut) korFut();
-});
-let nullazKer = 0;
-$("nullaz").addEventListener("click", () => {
-  if (Date.now() - nullazKer > 4000) { nullazKer = Date.now(); $("nullaz").textContent = "Biztos? Koppints újra"; setTimeout(() => $("nullaz").textContent = "Nullázás", 4000); return; }
-  A = { keszpenz: KEZDO, pozik: [], kotesek: [], naplo: [], gorbe: [[Date.now(), KEZDO, KEZDO]], elemzes: null, napKezd: null, nap: null, lehul: {}, bench: null, megb: [], indulas: Date.now() };
-  ment(); megbRajz(); $("nullaz").textContent = "Nullázás";
-  $("naplo").innerHTML = `<li class="ures" style="display:block;border:0">Újraindult 10 000 $-ral.</li>`;
-  $("elemzes").textContent = "Még nincs elemzett jel.";
-  ["el-k", "el-p", "el-m"].forEach(i => $(i).textContent = "–");
-  egyenlegRajz(); pozRajz();
-});
 setInterval(() => { $("ora").textContent = new Date().toLocaleTimeString("hu-HU", { hour: "2-digit", minute: "2-digit" }); }, 1000);
 setInterval(() => falPiac++, 8000);
-setInterval(korFut, KOR_MP * 1000);
+setInterval(betolt, 60e3);
+setInterval(() => allapotJel(), 30e3);
 
-naploRajz(); elemzesRajz(); egyenlegRajz(); pozRajz(); lancRajz(); szalagRajz(); megbRajz();
+mindent(); lancRajz();
 $("ora").textContent = new Date().toLocaleTimeString("hu-HU", { hour: "2-digit", minute: "2-digit" });
 meretez();
 (document.fonts?.ready || Promise.resolve()).then(() => requestAnimationFrame(rajzol));
-korFut();
+betolt();
 }
 </script>
 </body>
