@@ -9,7 +9,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="AI asztal">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="asztal.webmanifest">
+<link rel="icon" href="asztal-192.png">
+<link rel="apple-touch-icon" href="asztal-apple-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -28,7 +30,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-off
 <style>
 .fej{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding:16px 20px 12px}
 .fej .cim{display:flex;gap:14px;align-items:center}
-.logo{width:40px;height:40px;border-radius:10px;background:var(--accent);display:grid;place-items:center;font:700 22px "Pixelify Sans";color:#0a0e1f}
+.logo{width:40px;height:40px;border-radius:10px;image-rendering:pixelated;display:block}
 .fej h1{font-size:28px}
 .fej small{display:block;color:var(--muted);font-size:14px;margin-top:4px}
 .fej .jobb{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -52,7 +54,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-off
 .hir p strong{color:var(--ink)}
 </style>
 <header class="fej">
-  <div class="cim"><div class="logo" aria-hidden="true">◆</div><div><h1>AI kereskedőasztal</h1><small>8 ügynök · egy asztal · papírpénz</small></div></div>
+  <div class="cim"><img class="logo" src="asztal-192.png" alt="" width="40" height="40"><div><h1>AI kereskedőasztal</h1><small>8 ügynök · egy asztal · papírpénz</small></div></div>
   <div class="jobb">
     <div class="ora" id="ora">--:--</div>
     <button type="button" id="korgomb">Kör most</button>
@@ -63,7 +65,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-off
 <div class="szalag" aria-label="Élő árfolyamok"><div class="sor" id="szalag"><span class="muted">Árfolyamok betöltése…</span></div></div>
 <section class="hir">
   <div class="arcok" id="arcok" aria-hidden="true"></div>
-  <p><strong>Nyolc ügynök dolgozik egy asztalnál.</strong> 12 piacot figyelnek (10 kripto, arany, EUR/USD). Letöltik az árakat, nézik a hangulatot, jelet keresnek, belekötnek mindenbe, és csak akkor kötnek, ha a Kockázatőr is rábólint. Mindez <strong>10 000 $ virtuális pénzzel</strong> történik, valódi pénz nem mozog. <strong>Éjjel-nappal dolgoznak a GitHubon, negyedóránként egy kört</strong>, ez az oldal pedig megmutatja, mit csináltak.</p>
+  <p><strong>Nyolc ügynök dolgozik egy asztalnál.</strong> 12 piacot figyelnek (10 kripto, arany, EUR/USD). Letöltik az árakat, nézik a hangulatot, jelet keresnek, belekötnek mindenbe, és csak akkor kötnek, ha a Kockázatőr is rábólint. Mindez <strong>10 000 $ virtuális pénzzel</strong> történik, valódi pénz nem mozog. <strong>Éjjel-nappal dolgoznak a GitHubon, 5 percenként egy kört</strong>, ez az oldal pedig megmutatja, mit csináltak.</p>
 </section>
 
 <style>
@@ -141,7 +143,7 @@ td.sz,th.sz{text-align:right}
     </div>
     <section class="kartya" id="indit-kartya">
       <h2>Kör indítása most <span id="kulcs-al">nincs beállítva</span></h2>
-      <p class="muted" style="margin:0;font-size:14px">A „Kör most” gomb azonnal elindít egy kört a GitHubon, nem kell a következő negyedórára várni. Ehhez egyszer meg kell adnod egy GitHub-kulcsot, ami csak erre az egy repóra és csak futtatásra jó.</p>
+      <p class="muted" style="margin:0;font-size:14px">A „Kör most” gomb azonnal elindít egy kört a GitHubon, nem kell a következő körre várni. Ehhez egyszer meg kell adnod egy GitHub-kulcsot, ami csak erre az egy repóra és csak futtatásra jó.</p>
       <details id="kulcs-reszlet">
         <summary style="cursor:pointer;min-height:40px;display:flex;align-items:center;color:var(--muted)">Kulcs beállítása</summary>
         <ol>
@@ -235,10 +237,10 @@ function allapotJel(s, hiba) {
   const el = $("szerver");
   if (s) { el.textContent = s; el.classList.toggle("hiba", !!hiba); return; }
   const kor = A.frissitve ? (Date.now() - A.frissitve) / 60e3 : null;
-  fut = kor !== null && kor < 40;
+  fut = kor !== null && kor < 20;
   el.classList.toggle("hiba", !fut);
   el.textContent = kor === null ? "Az ügynökök még nem futottak le." : fut
-    ? `Az ügynökök dolgoznak, negyedóránként · utolsó kör ${ido(A.frissitve)} · ${A.kor}. kör`
+    ? `Az ügynökök dolgoznak, 5 percenként · utolsó kör ${ido(A.frissitve)} · ${A.kor}. kör`
     : `Az utolsó kör ${ido(A.frissitve)}-kor volt. A GitHub időzítője késhet, hamarosan folytatják.`;
 }
 function mindent() { naploRajz(); elemzesRajz(); egyenlegRajz(); pozRajz(); szalagRajz(); megbRajz(); allapotJel(); }
@@ -584,6 +586,7 @@ $("ora").textContent = new Date().toLocaleTimeString("hu-HU", { hour: "2-digit",
 meretez();
 (document.fonts?.ready || Promise.resolve()).then(() => requestAnimationFrame(rajzol));
 betolt();
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 </script>
 </body>

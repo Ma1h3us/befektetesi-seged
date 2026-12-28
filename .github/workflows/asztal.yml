@@ -1,10 +1,10 @@
 name: AI kereskedőasztal
 
-# Az ügynökök 15 percenként indulnak, és egy rövid kört csinálnak (kb. fél perc).
+# Az ügynökök 5 percenként indulnak, és egy rövid kört csinálnak (kb. fél perc).
 # Papírpénz: valódi pénz nem mozog. Az állapot az "adat" ágon van (allapot.json).
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch:
     inputs:
       nullaz:

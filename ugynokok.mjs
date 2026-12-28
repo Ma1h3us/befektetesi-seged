@@ -1,5 +1,5 @@
 // AI kereskedőasztal – a nyolc ügynök szerveren futó változata (papírpénz).
-// GitHub Actions indítja 15 percenként; egy futás egyetlen kört csinál (PERCEK=0), és elmenti
+// GitHub Actions indítja 5 percenként; egy futás egyetlen kört csinál (PERCEK=0), és elmenti
 // az állapotot az "adat" ágra (allapot.json). Valódi pénz nem mozog.
 import { readFileSync, writeFileSync } from "node:fs";
 import { execSync } from "node:child_process";

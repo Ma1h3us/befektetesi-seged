@@ -1,8 +1,9 @@
 // Offline működés: az app saját fájljait eltárolja, az árfolyamokat mindig a netről kéri.
 // Ha módosítod az appot, emeld meg a verziót, hogy a telefon is frissüljön.
-const VERZIO = "befseged-v5";
+const VERZIO = "befseged-v6";
 const FAJLOK = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png",
-                "icon-maskable-512.png", "apple-touch-icon.png"];
+                "icon-maskable-512.png", "apple-touch-icon.png",
+                "asztal.html", "asztal.webmanifest", "asztal-192.png", "asztal-512.png", "asztal-maskable-512.png", "asztal-apple-180.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERZIO).then(c => c.addAll(FAJLOK)).then(() => self.skipWaiting()));
@@ -21,6 +22,6 @@ self.addEventListener("fetch", e => {
   e.respondWith(
     fetch(e.request)
       .then(r => { const m = r.clone(); caches.open(VERZIO).then(c => c.put(e.request, m)); return r; })
-      .catch(() => caches.match(e.request).then(r => r || caches.match("index.html")))
+      .catch(() => caches.match(e.request).then(r => r || caches.match(url.pathname.includes("asztal") ? "asztal.html" : "index.html")))
   );
 });
