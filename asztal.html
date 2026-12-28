@@ -94,6 +94,9 @@ td{padding:7px 6px 7px 0;border-top:1px solid var(--line)}
 td.sz,th.sz{text-align:right}
 .ures{color:var(--muted);font-size:14px;margin:4px 0}
 .lab{color:var(--muted);font-size:13px;margin-top:8px}
+.fel{display:grid;grid-template-columns:4.6em minmax(0,1fr) auto;gap:4px 10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;align-items:baseline}
+.fel b{font-size:13px}.fel span:last-child{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.varo{color:var(--warn)}
 .st{display:block;color:var(--muted);font-size:12px}
 .hasonl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px;font-size:13px;color:var(--muted)}
 .hasonl b{display:block;font:700 20px "Pixelify Sans";color:var(--ink);margin-top:2px}
@@ -138,9 +141,13 @@ td.sz,th.sz{text-align:right}
         <div class="lanc" id="lanc"></div>
       </section>
     </div>
+    <section class="kartya">
+      <h2>Mehet-e élesbe? <span id="proba-al">próbaidő</span></h2>
+      <div id="proba"></div>
+    </section>
     <section class="kartya" id="megb-kartya">
       <h2>Megbízások a Revolut X-re <span id="megb-al">félautomata</span></h2>
-      <p class="muted" style="margin:0 0 10px;font-size:14px">Amikor az asztal papíron vesz vagy elad, itt kész megbízást kapsz a <b>saját valódi keretedre</b> méretezve. Ha beadod, azt te teszed meg a Revolut X appban, az oldal nem köt helyetted.</p>
+      <p class="muted" style="margin:0 0 10px;font-size:14px">Amikor az asztal papíron vesz vagy elad, itt kész megbízást kapsz a <b>saját valódi keretedre</b> méretezve. Ha beadod, azt te teszed meg a Revolut X appban, az oldal nem köt helyetted. A próbaidő alatt csak azt mutatja, mit adnál be, és a gombok csak akkor jelennek meg, ha fent minden feltétel teljesült.</p>
       <div class="keret"><label for="keret">Valódi keretem (€)</label><input id="keret" inputmode="decimal" autocomplete="off" placeholder="pl. 50"></div>
       <div id="megbizasok"><p class="ures">Még nincs megbízás. Akkor jön, amikor az asztal köt.</p></div>
     </section>
@@ -229,7 +236,7 @@ function allapotJel(s, hiba) {
     : `Az utolsó kör ${ido(A.frissitve)}-kor volt, azóta nem jött új.`;
 }
 const STRAT = { kitores: "Kitörés", eses: "Esésvétel" }, stratNev = x => STRAT[x.strat || "kitores"];
-function mindent() { naploRajz(); elemzesRajz(); egyenlegRajz(); pozRajz(); szalagRajz(); megbRajz(); allapotJel(); }
+function mindent() { naploRajz(); elemzesRajz(); egyenlegRajz(); pozRajz(); szalagRajz(); probaRajz(); megbRajz(); allapotJel(); }
 
 // ---------- jobb oldal ----------
 function szalagRajz() {
@@ -250,7 +257,7 @@ function egyenlegRajz() {
     <div>Futás óta<b>${esc(szam(nap, nap < 10 ? 1 : 0))} nap</b></div>
     <div class="itelet">${tart == null ? "Az összehasonlítás az első teljes körrel indul."
       : nap < 28 ? `Még korai ítélni: legalább 4 hét kell. Most az asztal ${kul >= 0 ? "jobban" : "rosszabbul"} áll ${esc(szam(Math.abs(kul) * 100))} százalékponttal.`
-      : kul > 0 ? `${esc(szam(nap, 0))} nap után az asztal ${esc(szam(kul * 100))} százalékponttal veri a sima tartást. Jöhet a félautomata mód kis kerettel.`
+      : kul > 0 ? `${esc(szam(nap, 0))} nap után az asztal ${esc(szam(kul * 100))} százalékponttal veri a sima BTC-tartást. Hogy ez elég-e, a „Mehet-e élesbe?” kártyán látod.`
       : `${esc(szam(nap, 0))} nap után a sima tartás ${esc(szam(-kul * 100))} százalékponttal jobb. Valódi pénzt erre a stratégiára nem érdemes tenni.`}</div>
     <div class="jel" style="grid-column:1/-1"><span><i></i>asztal</span><span><i class="t"></i>BTC tartása</span></div>`;
   gorbeRajz();
@@ -315,10 +322,35 @@ function megbSzoveg(m) {
   const k = keret(), eur = k * m.suly;
   return `Revolut X · ${par} · VÉTEL: ${k ? szam(eur) + " €" : "a keret " + szam(m.suly * 100, 1) + "%-a"}, piaci áron · stop: ${szam(m.stop / eurUsd(), m.stop < 10 ? 4 : 2)} €${m.cel ? ` · cél: ${szam(m.cel / eurUsd(), m.cel < 10 ? 4 : 2)} €` : ""}`;
 }
+// ---------- próbaidő: mikor érdemes egyáltalán valódi pénzre gondolni ----------
+function proba() {
+  const eg = egyenleg(), v = eg / KEZDO - 1, tart = A.bench && ar("BTC") ? ar("BTC") / A.bench.btc - 1 : null;
+  const nap = A.kor ? Math.max(0, (Date.now() - A.indulas) / 864e5) : 0, n = Object.values(A.strat || {}).reduce((s, e) => s + e.n, 0);
+  let cs = KEZDO, es = 0;
+  for (const x of [...A.gorbe.map(g => g[1]), eg]) { cs = Math.max(cs, x); es = Math.min(es, x / cs - 1); }
+  const perc = A.frissitve ? (Date.now() - A.indulas) / 60e3 : 0, megy = perc ? Math.min(1, A.kor / Math.max(1, Math.floor(perc))) : 0;
+  const eleg = nap >= 28 && n >= 50;   // az eredményről addig nincs ítélet
+  return [
+    ["Legalább 28 napja fut", nap >= 28 ? 1 : 0, `${szam(nap, nap < 10 ? 1 : 0)} / 28 nap`],
+    ["Legalább 50 lezárt kötés", n >= 50 ? 1 : 0, `${n} / 50`],
+    ["Díjak után is nyereséges", eleg ? (v > 0 ? 1 : -1) : 0, szaz(v)],
+    ["Jobb, mint a BTC tartása", eleg ? (tart !== null && v > tart ? 1 : -1) : 0, tart === null ? "–" : `${szam((v - tart) * 100)} pont`],
+    ["Sosem esett 10%-nál többet a csúcsáról", es <= -0.1 ? -1 : eleg ? 1 : 0, szaz(es)],
+    ["A szerver a percek 95%-ában dolgozott", perc < 60 ? 0 : megy >= 0.95 ? 1 : -1, `${szam(megy * 100, 0)}%`]];
+}
+const probaKesz = () => proba().every(x => x[1] === 1);
+function probaRajz() {
+  const P = proba(), jo = P.filter(x => x[1] === 1).length, rossz = P.some(x => x[1] === -1);
+  $("proba-al").textContent = `${jo} / ${P.length} teljesült`;
+  $("proba").innerHTML = P.map(([nev, a, ertek]) => `<div class="fel"><b class="${a === 1 ? "up" : a ? "down" : "varo"}">${a === 1 ? "Rendben" : a ? "Nem jó" : "Még nem"}</b><span>${esc(nev)}</span><span>${esc(ertek)}</span></div>`).join("")
+    + `<p class="lab">${jo === P.length ? "Minden feltétel teljesült. Ez sem garancia: ha kipróbálod, csak akkora összeggel, amit teljesen el tudsz veszíteni."
+      : rossz ? "Van olyan feltétel, ami nem jó. Így valódi pénzt nem érdemes rátenni." : "Még tart a próbaidő. Addig csak figyeld, valódi pénzt ne tegyél rá."}</p>`;
+}
 function megbRajz() {
-  const uj = A.megb.filter(m => allap(m) === "új").length;
+  const eles = probaKesz();
+  const uj = eles ? A.megb.filter(m => allap(m) === "új").length : 0;
   document.title = (uj ? `(${uj}) ` : "") + "AI kereskedőasztal";
-  $("megb-al").textContent = uj ? `${uj} új` : "félautomata";
+  $("megb-al").textContent = !eles ? "próbaidő: csak papíron" : uj ? `${uj} új` : "félautomata";
   if (!A.megb.length) { $("megbizasok").innerHTML = `<p class="ures">Még nincs megbízás. Akkor jön, amikor az asztal köt.</p>`; return; }
   const k = keret();
   $("megbizasok").innerHTML = A.megb.slice(0, 6).map(m => {
@@ -328,10 +360,10 @@ function megbRajz() {
              k ? `Összeg: <b>${esc(szam(k * m.suly))} €</b> (a ${esc(szam(k))} €-s kereted ${esc(szam(m.suly * 100, 1))}%-a)` : `Összeg: a kereted <b>${esc(szam(m.suly * 100, 1))}%-a</b>. Add meg fent a keretet.`,
              `Stop (TP/SL-nél állítsd be): <b>${esc(szam(m.stop / eurUsd(), m.stop < 10 ? 4 : 2))} €</b>`, ...(m.cel ? [`Cél (TP/SL-nél állítsd be): <b>${esc(szam(m.cel / eurUsd(), m.cel < 10 ? 4 : 2))} €</b>`] : [])]
       : [`Pár: <b>${esc(par)}</b>`, `Add el a teljes ${esc(m.k)} pozíciót piaci áron, és töröld a hozzá tartozó stopot.`];
-    return `<div class="megb ${allap(m) === "új" ? "uj" : ""}">
-      <div class="fej2"><span class="tip ${v ? "v" : "e"}">${esc(m.tip)} · ${esc(m.k)}</span><span class="allapot">${esc(ido(m.t))} · ${esc(allap(m))}</span></div>
+    return `<div class="megb ${eles && allap(m) === "új" ? "uj" : ""}">
+      <div class="fej2"><span class="tip ${v ? "v" : "e"}">${esc(m.tip)} · ${esc(m.k)}</span><span class="allapot">${esc(ido(m.t))} · ${esc(eles ? allap(m) : "csak papíron")}</span></div>
       <ul>${sorok.map(x => `<li>${x}</li>`).join("")}</ul>
-      ${par && allap(m) === "új" ? `<div class="gombok"><button type="button" data-masol="${esc(m.id)}">Másolás</button><button type="button" data-allapot="beadva" data-id="${esc(m.id)}">Beadtam</button><button type="button" data-allapot="kihagyva" data-id="${esc(m.id)}">Kihagyom</button></div>` : ""}
+      ${eles && par && allap(m) === "új" ? `<div class="gombok"><button type="button" data-masol="${esc(m.id)}">Másolás</button><button type="button" data-allapot="beadva" data-id="${esc(m.id)}">Beadtam</button><button type="button" data-allapot="kihagyva" data-id="${esc(m.id)}">Kihagyom</button></div>` : ""}
     </div>`;
   }).join("");
 }
