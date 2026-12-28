@@ -20,8 +20,8 @@ const PIACOK = [
   { k: "LTC", nev: "LTC/USD", kr: "LTCUSD", kulcs: ["XLTCZUSD", "LTCUSD"] },
   { k: "XAU", nev: "Arany/USD", kr: "PAXGUSD", kulcs: ["PAXGUSD"] },
   { k: "EUR", nev: "EUR/USD", fx: true }];
-// Bátrabb tesztbeállítás: 1 órás gyertyák, 2% kockázat, legfeljebb 5 pozíció, egyenként 25%.
-const KEZDO = 10000, DIJ = 0.0015, KOCKAZAT = 0.02, MAX_POZ = 5, MAX_SULY = 0.25, NAPI_LIMIT = 0.06;
+// Bátrabb tesztbeállítás: 1 órás gyertyák, 2% kockázat, legfeljebb 3 pozíció, egyenként 25%; a maradék kb. 25% tartalék.
+const KEZDO = 10000, DIJ = 0.0015, KOCKAZAT = 0.02, MAX_POZ = 3, MAX_SULY = 0.25, NAPI_LIMIT = 0.06;
 // Esésvétel: visszapattanásra játszik, fix céllal, szoros stoppal, legfeljebb egy napig tartja.
 const ESES_RSI = 35, ESES_CEL_R = 1.5, ESES_MAX_ORA = 24, ESES_MAX_POZ = 3, ESES_SZUNET_ORA = 3;
 const GYERTYA_PERC = 5, GYERTYA_KORONKENT = 4, KEZI_SZUNET_MP = 20;
@@ -142,6 +142,7 @@ async function korFut(A, GY) {
       mond("hir", `Hangulat: ${hang} (${szaz(atl)} ma)` + (c.ideges.length ? ` · ideges: ${c.ideges.join(", ")}` : ""));
     }],
     ["szken", async c => {
+      if (A.pozik.length >= MAX_POZ) { c.jel = null; mond("szken", `Megvan a ${MAX_POZ} pozíció, a többi pénz tartalék. Most nem keresek újat.`); return; }
       const jok = [];
       let csucs = null, eses = null;
       const esTele = A.pozik.filter(p => p.strat === "eses").length >= ESES_MAX_POZ;   // ilyenkor ne nyomja el a kitöréseket
@@ -370,7 +371,7 @@ export class Asztal {
   }
 }
 
-const TESZT_V = 1;   // emeld, ha a szabályok változnak
+const TESZT_V = 2;   // emeld, ha a szabályok változnak
 const FEJ = { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" };
 const asztal = env => env.ASZTAL.get(env.ASZTAL.idFromName("fo"));
 
