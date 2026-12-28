@@ -1,0 +1,11 @@
+{
+  // Az AI kereskedőasztal szervere a Cloudflare-en (ingyenes csomagra méretezve)
+  "name": "befektetesi-seged",
+  "main": "worker.js",
+  "compatibility_date": "2026-09-01",
+  "workers_dev": true,
+  "triggers": { "crons": ["* * * * *"] },
+  "durable_objects": { "bindings": [{ "name": "ASZTAL", "class_name": "Asztal" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Asztal"] }],
+  "observability": { "enabled": true }
+}
