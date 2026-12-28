@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AI kereskedőasztal</title>
+<meta name="description" content="Pixeles kereskedőiroda nyolc AI-ügynökkel, élő árfolyamokkal és papírpénzes kereskedéssel.">
+<meta name="theme-color" content="#0a0e1f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AI asztal">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a0e1f;--panel:#111733;--panel2:#0d1229;--line:#232c55;--ink:#e9ecf8;--muted:#9aa3c7;--accent:#ff3d8b;--up:#3ddc97;--down:#ff5d6c;--warn:#ffc548}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,-apple-system,system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+h1,h2,.pix{font-family:"Pixelify Sans",Inter,system-ui,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:0 16px;cursor:pointer;font-weight:600}
+button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.up{color:var(--up)}.down{color:var(--down)}.muted{color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.fej{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding:16px 20px 12px}
+.fej .cim{display:flex;gap:14px;align-items:center}
+.logo{width:40px;height:40px;border-radius:10px;background:var(--accent);display:grid;place-items:center;font:700 22px "Pixelify Sans";color:#0a0e1f}
+.fej h1{font-size:28px}
+.fej small{display:block;color:var(--muted);font-size:14px;margin-top:4px}
+.fej .jobb{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ora{font:700 18px "Pixelify Sans";padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+#indit[aria-pressed=true]{background:var(--accent);color:#0a0e1f;border-color:var(--accent)}
+.szalag{overflow:hidden;border-block:1px solid var(--line);background:var(--panel2);white-space:nowrap}
+.szalag .sor{display:inline-flex;gap:36px;padding:10px 0;animation:fut 40s linear infinite;font-variant-numeric:tabular-nums}
+.szalag b{font-weight:700;margin-right:8px}
+@keyframes fut{to{transform:translateX(-50%)}}
+.hir{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:14px 20px;border-bottom:1px solid var(--line)}
+.hir .arcok{display:flex;gap:4px}
+.hir .arcok canvas{width:34px;height:34px;image-rendering:pixelated}
+.hir p{margin:0;flex:1 1 320px;color:var(--muted)}
+.hir p strong{color:var(--ink)}
+</style>
+<header class="fej">
+  <div class="cim"><div class="logo" aria-hidden="true">◆</div><div><h1>AI kereskedőasztal</h1><small>8 ügynök · egy asztal · papírpénz</small></div></div>
+  <div class="jobb">
+    <div class="ora" id="ora">--:--</div>
+    <button type="button" id="indit" aria-pressed="true">Asztal fut</button>
+    <button type="button" id="nullaz">Nullázás</button>
+    <a href="./" style="color:var(--muted);font-size:14px">Befektetési segéd</a>
+  </div>
+</header>
+<div class="szalag" aria-label="Élő árfolyamok"><div class="sor" id="szalag"><span class="muted">Árfolyamok betöltése…</span></div></div>
+<section class="hir">
+  <div class="arcok" id="arcok" aria-hidden="true"></div>
+  <p><strong>Nyolc ügynök dolgozik egy asztalnál.</strong> Letöltik az árakat, nézik a hangulatot, jelet keresnek, belekötnek mindenbe, és csak akkor kötnek, ha a Kockázatőr is rábólint. Mindez <strong>10 000 $ virtuális pénzzel</strong> történik, valódi pénz nem mozog. Csak akkor dolgoznak, amikor ez az oldal nyitva van.</p>
+</section>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px;padding:16px 20px 32px;max-width:1500px;margin:auto}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.iroda{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#141a3d;align-self:start}
+.iroda canvas{display:block;width:100%;aspect-ratio:240/200;image-rendering:pixelated}
+.oldal{display:grid;gap:16px;align-content:start}
+.kartya{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.kartya h2{font-size:20px;margin-bottom:10px;display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.kartya h2 span{font:500 13px Inter;color:var(--muted)}
+.ket{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px}
+@media(max-width:620px){.ket{grid-template-columns:minmax(0,1fr)}}
+.egyenleg{font:700 40px "Pixelify Sans";font-variant-numeric:tabular-nums}
+#gorbe{width:100%;height:120px;display:block;margin-top:8px}
+.elemzes .doboz{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;min-height:92px;color:var(--muted);font-size:14px}
+.elemzes .doboz b{color:var(--ink)}
+.harom{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px;font-size:13px;color:var(--muted)}
+.harom b{display:block;font:700 18px "Pixelify Sans";color:var(--ink);margin-top:2px}
+.naplo ol{list-style:none;margin:0;padding:0;max-height:300px;overflow:auto;font:13px/1.45 ui-monospace,Menlo,monospace}
+.naplo li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.naplo li>span:last-child{grid-column:1/-1;font-family:Inter,system-ui,sans-serif;font-size:13px}
+.naplo li .ag{font-weight:700}
+.lanc{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.lanc span{border:1px solid var(--line);border-radius:6px;padding:3px 8px;font-size:12px;color:var(--muted)}
+.lanc span.akt{border-color:var(--accent);color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th{text-align:left;color:var(--muted);font-weight:500;font-size:12px;padding:4px 6px 6px 0}
+td{padding:7px 6px 7px 0;border-top:1px solid var(--line)}
+td.sz,th.sz{text-align:right}
+.ures{color:var(--muted);font-size:14px;margin:4px 0}
+.lab{color:var(--muted);font-size:13px;margin-top:8px}
+</style>
+<main>
+  <section class="iroda" aria-label="Az iroda: nyolc ügynök az asztaloknál">
+    <canvas id="iroda" width="960" height="800"></canvas>
+  </section>
+  <div class="oldal">
+    <section class="kartya">
+      <h2>Egyenleg <span id="eg-al">virtuális pénz</span></h2>
+      <div class="egyenleg" id="egyenleg">10 000,00 $</div>
+      <div id="eg-valt" class="muted">Indulás: 10 000 $</div>
+      <svg id="gorbe" role="img" aria-label="Az egyenleg alakulása"></svg>
+    </section>
+    <div class="ket">
+      <section class="kartya elemzes">
+        <h2>Elemzés <span id="el-al">jelre vár</span></h2>
+        <div class="doboz" id="elemzes">Még nincs elemzett jel. A Szkenner minden körben átadja a legjobb jelét a Kötekedőnek, és itt látod a választ.</div>
+        <div class="harom"><div>Kötekedő<b id="el-k">–</b></div><div>Pontszám<b id="el-p">–</b></div><div>Piac<b id="el-m">–</b></div></div>
+      </section>
+      <section class="kartya naplo">
+        <h2>asztal.log <span id="lg-al">0 esemény</span></h2>
+        <ol id="naplo"><li class="ures" style="display:block;border:0">Még semmi. Az asztal minden lépést ide ír.</li></ol>
+        <div class="lanc" id="lanc"></div>
+      </section>
+    </div>
+    <section class="kartya">
+      <h2>Pozíciók <span id="poz-al">0 nyitott</span></h2>
+      <div id="pozik"><p class="ures">Nincs nyitott pozíció.</p></div>
+      <h2 style="margin-top:18px">Utolsó kötések</h2>
+      <div id="kotesek"><p class="ures">Még nem zárt le kötést.</p></div>
+      <p class="lab">Szabályok: kitörés a 20 gyertyás csúcs fölé, emelkedő trendben (50-es átlag fölött), csak long, tőkeáttétel nélkül. Kötésenként 1% kockázat, a stop 2 ATR-rel lejjebb, és együtt húzódik felfelé. Díj és csúszás: 0,15% oldalanként. Ez játék és tanulás, nem befektetési tanács.</p>
+    </section>
+  </div>
+</main>
+
+<script>
+{
+// ---------- beállítások ----------
+const PIACOK = [
+  { k: "BTC", nev: "BTC/USD", cg: "bitcoin" },
+  { k: "ETH", nev: "ETH/USD", cg: "ethereum" },
+  { k: "XAU", nev: "Arany/USD", cg: "pax-gold" },
+  { k: "EUR", nev: "EUR/USD", fx: true }];
+const AGENSEK = [
+  { id: "gyujto", nev: "Gyűjtő",     tag: "GYŰJTŐ",  szin: "#a78bfa", acc: "antenna" },
+  { id: "hir",    nev: "Hírmondó",   tag: "HÍR",     szin: "#34d399", acc: "headset" },
+  { id: "szken",  nev: "Szkenner",   tag: "SZKEN",   szin: "#f87171", acc: "visor" },
+  { id: "kotek",  nev: "Kötekedő",   tag: "KÖTEK",   szin: "#f472b6", acc: "glasses" },
+  { id: "meret",  nev: "Méretező",   tag: "MÉRET",   szin: "#60a5fa", acc: "cap" },
+  { id: "kock",   nev: "Kockázatőr", tag: "KOCKÁZAT",szin: "#fb923c", acc: "helmet" },
+  { id: "vegre",  nev: "Végrehajtó", tag: "VÉGRE",   szin: "#facc15", acc: "cap2" },
+  { id: "fonok",  nev: "Főnök",      tag: "FŐNÖK",   szin: "#e2e8f0", acc: "crown" }];
+const AG = Object.fromEntries(AGENSEK.map(a => [a.id, a]));
+const KEZDO = 10000, KOR_MP = 60, GYERTYA_PERC = 30, DIJ = 0.0015, KOCKAZAT = 0.01, MAX_POZ = 3, MAX_SULY = 0.2;
+const T_KULCS = "asztal-v1", G_KULCS = "asztal-gyertyak";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const szam = (x, d = 2) => x.toLocaleString("hu-HU", { minimumFractionDigits: d, maximumFractionDigits: d }).replace(/\u00a0/g, " ").replace("-", "−");
+const arF = (m, x) => m.k === "EUR" ? szam(x, 5) : szam(x, x < 10 ? 4 : 2);
+const usd = x => szam(x) + " $";
+const szaz = x => (x >= 0 ? "+" : "") + szam(x * 100, 2) + "%";
+const ido = t => new Date(t).toLocaleTimeString("hu-HU", { hour: "2-digit", minute: "2-digit" });
+const varj = ms => new Promise(r => setTimeout(r, ms));
+const tolt = (k, a) => { try { return JSON.parse(localStorage.getItem(k)) ?? a; } catch { return a; } };
+const tarol = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+let A = tolt(T_KULCS, null);
+if (!A || typeof A.keszpenz !== "number") A = { keszpenz: KEZDO, pozik: [], kotesek: [], naplo: [], gorbe: [[Date.now(), KEZDO]], elemzes: null, napKezd: null, nap: null, lehul: {} };
+let GY = tolt(G_KULCS, {});            // gyertyák piaconként: {bars:[{t,o,h,l,c}], ido}
+const ARAK = {};                       // {k: {ar, valt}}
+let fut = true, dolgozik = false, aktiv = null, buborek = "", kor = 0, falPiac = 0;
+
+// ---------- indikátorok ----------
+const sma = (a, n) => a.length < n ? null : a.slice(-n).reduce((s, x) => s + x, 0) / n;
+function atr(b, n = 14) {
+  if (b.length < n + 1) return null;
+  let s = 0;
+  for (let i = b.length - n; i < b.length; i++) s += Math.max(b[i].h - b[i].l, Math.abs(b[i].h - b[i - 1].c), Math.abs(b[i].l - b[i - 1].c));
+  return s / n;
+}
+function rsi(c, n = 14) {
+  if (c.length < n + 1) return null;
+  let f = 0, l = 0;
+  for (let i = c.length - n; i < c.length; i++) { const d = c[i] - c[i - 1]; if (d > 0) f += d; else l -= d; }
+  return l === 0 ? 100 : 100 - 100 / (1 + f / l);
+}
+
+// ---------- adatok ----------
+async function json(url) {
+  const r = await fetch(url);
+  if (r.status === 429) throw new Error("túl sok lekérés, kicsit várok");
+  if (!r.ok) throw new Error("hiba " + r.status);
+  return r.json();
+}
+async function arakLe() {
+  const ids = PIACOK.filter(m => m.cg).map(m => m.cg).join(",");
+  const j = await json(`https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd&include_24hr_change=true`);
+  for (const m of PIACOK) if (m.cg && j[m.cg]) ARAK[m.k] = { ar: j[m.cg].usd, valt: (j[m.cg].usd_24h_change || 0) / 100 };
+  const fx = PIACOK.find(m => m.fx), b = GY[fx.k]?.bars;
+  try {
+    const f = await json("https://api.frankfurter.dev/v1/latest?from=EUR&to=USD");
+    const elozo = b && b.length > 1 ? (b.at(-1).t >= Date.parse(f.date) ? b.at(-2).c : b.at(-1).c) : f.rates.USD;
+    ARAK[fx.k] = { ar: f.rates.USD, valt: f.rates.USD / elozo - 1 };
+  } catch {}
+}
+async function gyertyakLe() {
+  let n = 0;
+  for (const m of PIACOK) {
+    const g = GY[m.k];
+    if (g && Date.now() - g.ido < GYERTYA_PERC * 60e3) continue;
+    if (m.fx) {
+      const tol = new Date(Date.now() - 200 * 864e5).toISOString().slice(0, 10);
+      const j = await json(`https://api.frankfurter.dev/v1/${tol}..?from=EUR&to=USD`);
+      const bars = Object.entries(j.rates).map(([d, r]) => ({ t: Date.parse(d), o: r.USD, h: r.USD, l: r.USD, c: r.USD }));
+      bars.forEach((x, i) => { if (i) { x.o = bars[i - 1].c; x.h = Math.max(x.o, x.c); x.l = Math.min(x.o, x.c); } });
+      GY[m.k] = { bars, ido: Date.now(), ido_kod: "1 nap" };
+    } else {
+      const j = await json(`https://api.coingecko.com/api/v3/coins/${m.cg}/ohlc?vs_currency=usd&days=30`);
+      GY[m.k] = { bars: j.map(([t, o, h, l, c]) => ({ t, o, h, l, c })), ido: Date.now(), ido_kod: "4 óra" };
+      await varj(2500);
+    }
+    n++;
+  }
+  tarol(G_KULCS, GY);
+  return n;
+}
+const ar = k => ARAK[k]?.ar ?? GY[k]?.bars?.at(-1)?.c ?? null;
+
+// ---------- könyvelés ----------
+const egyenleg = () => A.keszpenz + A.pozik.reduce((s, p) => s + p.db * (ar(p.k) ?? p.be), 0);
+function naploz(ag, msg) {
+  A.naplo.unshift({ t: Date.now(), ag, msg });
+  A.naplo = A.naplo.slice(0, 120);
+  buborek = msg;
+  naploRajz();
+}
+function ment() { tarol(T_KULCS, A); }
+
+// ---------- a nyolc lépés ----------
+const LEPESEK = [
+  ["gyujto", async c => {
+    await arakLe();
+    let uj = 0;
+    try { uj = await gyertyakLe(); } catch (e) { c.gyHiba = e.message; }
+    const b = ARAK.BTC;
+    naploz("gyujto", (b ? `BTC ${szam(b.ar, 0)} $ · ` : "") + `${Object.keys(ARAK).length} piac frissítve` + (uj ? `, ${uj} grafikon újratöltve` : "") + (c.gyHiba ? ` (grafikon: ${c.gyHiba})` : ""));
+  }],
+  ["hir", async c => {
+    const v = PIACOK.map(m => ARAK[m.k]?.valt).filter(x => x != null);
+    const atl = v.length ? v.reduce((s, x) => s + x, 0) / v.length : 0;
+    c.ideges = PIACOK.filter(m => Math.abs(ARAK[m.k]?.valt ?? 0) > 0.06).map(m => m.k);
+    const hang = atl > 0.01 ? "derűs" : atl < -0.01 ? "borús" : "semleges";
+    naploz("hir", `Hangulat: ${hang} (${szaz(atl)} 24 óra alatt)` + (c.ideges.length ? ` · ideges: ${c.ideges.join(", ")}` : ""));
+  }],
+  ["szken", async c => {
+    const jelek = [];
+    for (const m of PIACOK) {
+      const b = GY[m.k]?.bars, p = ar(m.k);
+      if (!b || b.length < 55 || !p) continue;
+      if (A.pozik.some(x => x.k === m.k) || (A.lehul[m.k] && A.lehul[m.k] >= b.at(-1).t)) continue;
+      const zart = b.slice(0, -1), cs = Math.max(...zart.slice(-20).map(x => x.h));
+      const s50 = sma(zart.map(x => x.c), 50), at = atr(zart);
+      if (!at || !s50) continue;
+      const pont = Math.round(Math.max(0, Math.min(100, 50 + 25 * (p - cs) / at + 20 * (p / s50 - 1) / (at / p) / 10)));
+      jelek.push({ m, p, cs, s50, at, pont, jo: p > cs && p > s50 });
+    }
+    const jok = jelek.filter(x => x.jo).sort((a, b) => b.pont - a.pont);
+    c.jel = jok[0] || null;
+    if (c.jel) naploz("szken", `${c.jel.m.nev}: kitörés ${arF(c.jel.m, c.jel.cs)} fölé, pontszám ${c.jel.pont}`);
+    else {
+      const kozel = jelek.sort((a, b) => (b.p / b.cs) - (a.p / a.cs))[0];
+      naploz("szken", kozel ? `Nincs jel. Legközelebb: ${kozel.m.nev}, ${szaz(kozel.p / kozel.cs - 1)} a csúcstól` : "Nincs elég adat a jelhez.");
+    }
+  }],
+  ["kotek", async c => {
+    const j = c.jel;
+    if (!j) {
+      const p = A.pozik[0];
+      const mond = p ? (ar(p.k) < p.be ? `A ${p.k} még mindig a belépő alatt van. Mondtam.` : `A ${p.k} pluszban van, de ez még semmit nem jelent.`)
+        : ["Jel nélkül nincs mibe belekötnöm. Ez is gyanús.", "A semmittevés is döntés. Most jó döntés.", "Ha nincs jel, ne találjunk ki egyet."][kor % 3];
+      naploz("kotek", mond); return;
+    }
+    const zart = GY[j.m.k].bars.slice(0, -1), r = rsi([...zart.map(x => x.c), j.p]);
+    let nem = null;
+    if (r > 78) nem = `túlvett (RSI ${szam(r, 0)})`;
+    else if ((j.p - j.s50) / j.at > 6) nem = "túl messzire futott az átlagtól";
+    else if (c.ideges.includes(j.m.k)) nem = "túl ideges ma a piac";
+    j.ok = !nem;
+    A.elemzes = { t: Date.now(), piac: j.m.nev, pont: j.pont, igen: !nem, ar: j.p, ok: nem || `RSI ${szam(r, 0)}, trend felfelé. Legyen, de figyelek.` };
+    naploz("kotek", nem ? `NEM: ${j.m.k} ${nem}.` : `IGEN, ${j.m.k} mehet. De ha rossz lesz, én szóltam.`);
+    elemzesRajz();
+  }],
+  ["meret", async c => {
+    const j = c.jel;
+    if (!j || !j.ok) { naploz("meret", "Nincs mit méreteznem."); return; }
+    const eg = egyenleg(), stop = j.p - 2 * j.at;
+    j.db = Math.min(eg * KOCKAZAT / (j.p - stop), eg * MAX_SULY / j.p);
+    j.stop = stop;
+    naploz("meret", `${szam(j.db, j.p > 100 ? 5 : 2)} ${j.m.k} ≈ ${usd(j.db * j.p)}, stop ${arF(j.m, stop)}, kockázat ${usd(j.db * (j.p - stop))}`);
+  }],
+  ["kock", async c => {
+    const j = c.jel, eg = egyenleg();
+    const ma = new Date().toDateString();
+    if (A.nap !== ma) { A.nap = ma; A.napKezd = eg; }
+    const napi = eg / A.napKezd - 1;
+    if (!j || !j.ok) { naploz("kock", `Rendben. Napi eredmény ${szaz(napi)}, ${A.pozik.length} nyitott pozíció.`); return; }
+    let nem = null;
+    if (A.pozik.length >= MAX_POZ) nem = `már ${MAX_POZ} pozíció nyitva`;
+    else if (napi <= -0.03) nem = "ma már 3%-ot buktunk, mára elég";
+    else if (A.keszpenz < j.db * j.p * (1 + DIJ)) nem = "nincs rá elég készpénz";
+    j.mehet = !nem;
+    naploz("kock", nem ? `NEM. ${nem[0].toUpperCase() + nem.slice(1)}.` : "Átengedem. Tőkeáttétel nincs, a stop a helyén.");
+  }],
+  ["vegre", async c => {
+    const lepes = [];
+    for (const p of [...A.pozik]) {
+      const most = ar(p.k), m = PIACOK.find(x => x.k === p.k), b = GY[p.k]?.bars;
+      if (!most) continue;
+      p.csucs = Math.max(p.csucs, most);
+      const at = b ? atr(b.slice(0, -1)) : null;
+      if (at) p.stop = Math.max(p.stop, p.csucs - 2.5 * at);
+      if (most <= p.stop) {
+        const ki = most * (1 - DIJ), pnl = p.db * (ki - p.be);
+        A.keszpenz += p.db * ki;
+        A.pozik = A.pozik.filter(x => x !== p);
+        A.kotesek.unshift({ k: p.k, nev: m.nev, be: p.be, ki, db: p.db, pnl, t: Date.now() });
+        A.kotesek = A.kotesek.slice(0, 30);
+        if (b) A.lehul[p.k] = b.at(-1).t;
+        lepes.push(`${p.k} zárva ${arF(m, most)}-n, ${pnl >= 0 ? "+" : ""}${usd(pnl)}`);
+      }
+    }
+    const j = c.jel;
+    if (j && j.ok && j.mehet) {
+      const be = j.p * (1 + DIJ);
+      A.keszpenz -= j.db * be;
+      A.pozik.push({ k: j.m.k, db: j.db, be, stop: j.stop, csucs: j.p, t: Date.now() });
+      lepes.push(`Vétel: ${szam(j.db, j.p > 100 ? 5 : 2)} ${j.m.k} ${arF(j.m, j.p)}-n`);
+    }
+    naploz("vegre", lepes.length ? lepes.join(" · ") : "Nincs teendő, a stopok a helyükön.");
+    ment(); pozRajz();
+  }],
+  ["fonok", async c => {
+    const eg = egyenleg();
+    A.gorbe.push([Date.now(), eg]); A.gorbe = A.gorbe.slice(-600);
+    naploz("fonok", `Egyenleg ${usd(eg)} (${szaz(eg / KEZDO - 1)}), ${A.pozik.length} nyitott pozíció. Folytatjuk.`);
+    ment(); egyenlegRajz();
+  }]];
+
+async function korFut() {
+  if (dolgozik || !fut) return;
+  dolgozik = true; kor++;
+  const c = {};
+  for (const [id, fn] of LEPESEK) {
+    if (!fut) break;
+    aktiv = id; buborek = "…"; lancRajz();
+    try { await fn(c); }
+    catch (e) { naploz(id, "Hiba: " + (e.message === "Failed to fetch" ? "nem érem el az árfolyamokat" : e.message)); if (id === "gyujto") { await varj(2500); break; } }
+    szalagRajz();
+    await varj(2600);
+  }
+  aktiv = null; buborek = ""; lancRajz();
+  dolgozik = false;
+}
+
+// ---------- jobb oldal ----------
+function szalagRajz() {
+  const db = PIACOK.filter(m => ar(m.k)).map(m => {
+    const a = ARAK[m.k], v = a?.valt ?? 0;
+    return `<span><b>${esc(m.nev)}</b>${esc(arF(m, ar(m.k)))} <span class="${v >= 0 ? "up" : "down"}">${v >= 0 ? "▲" : "▼"}${esc(szam(Math.abs(v) * 100))}%</span></span>`;
+  }).join("");
+  if (db) $("szalag").innerHTML = db + db + db + db;
+}
+function egyenlegRajz() {
+  const eg = egyenleg(), v = eg / KEZDO - 1;
+  $("egyenleg").textContent = usd(eg);
+  $("eg-valt").innerHTML = `<span class="${v >= 0 ? "up" : "down"}">${esc(szaz(v))}</span> az induló 10 000 $-hoz képest · készpénz ${esc(usd(A.keszpenz))}`;
+  gorbeRajz();
+}
+function gorbeRajz() {
+  const svg = $("gorbe"), w = svg.clientWidth || 300, h = 120, g = A.gorbe;
+  if (g.length < 2) { svg.innerHTML = `<text x="${w / 2}" y="64" text-anchor="middle" fill="#9aa3c7" font-size="14">A görbe az első körrel indul</text>`; return; }
+  const ys = g.map(x => x[1]), lo = Math.min(...ys, KEZDO), hi = Math.max(...ys, KEZDO), span = hi - lo || 1;
+  const X = i => 2 + (w - 4) * i / (g.length - 1), Y = y => 8 + (h - 16) * (1 - (y - lo) / span);
+  const d = g.map((p, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("");
+  const szin = ys.at(-1) >= KEZDO ? "#3ddc97" : "#ff5d6c";
+  svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  svg.innerHTML = `<line x1="0" x2="${w}" y1="${Y(KEZDO)}" y2="${Y(KEZDO)}" stroke="#232c55" stroke-dasharray="4 4"/>
+    <path d="${d}L${X(g.length - 1)},${h}L2,${h}Z" fill="${szin}" opacity=".12"/><path d="${d}" fill="none" stroke="${szin}" stroke-width="2"/>`;
+}
+new ResizeObserver(gorbeRajz).observe($("gorbe"));
+function elemzesRajz() {
+  const e = A.elemzes;
+  if (!e) return;
+  $("elemzes").innerHTML = `<b>${esc(e.piac)}</b> · ${esc(ido(e.t))}<br>Ár: ${esc(szam(e.ar, e.ar < 10 ? 5 : 2))}<br>${esc(e.ok)}`;
+  $("el-k").textContent = e.igen ? "IGEN" : "NEM";
+  $("el-k").className = e.igen ? "up" : "down";
+  $("el-p").textContent = e.pont;
+  $("el-m").textContent = e.piac.split("/")[0];
+  $("el-al").textContent = "utolsó jel";
+}
+function naploRajz() {
+  if (!A.naplo.length) return;
+  $("naplo").innerHTML = A.naplo.slice(0, 80).map(n => `<li><span class="muted">${esc(ido(n.t))}</span><span class="ag" style="color:${AG[n.ag]?.szin}">${esc(AG[n.ag]?.nev || n.ag)}</span><span>${esc(n.msg)}</span></li>`).join("");
+  $("lg-al").textContent = `${A.naplo.length} esemény`;
+}
+function lancRajz() {
+  $("lanc").innerHTML = AGENSEK.map(a => `<span class="${a.id === aktiv ? "akt" : ""}" style="${a.id === aktiv ? `border-color:${a.szin}` : ""}">${esc(a.nev)}</span>`).join("<span style='border:0;padding:3px 0'>›</span>");
+}
+function pozRajz() {
+  $("poz-al").textContent = `${A.pozik.length} nyitott`;
+  $("pozik").innerHTML = A.pozik.length ? `<table><thead><tr><th>Piac</th><th class="sz">Belépő</th><th class="sz">Most</th><th class="sz">Stop</th><th class="sz">Eredmény</th></tr></thead><tbody>${
+    A.pozik.map(p => { const m = PIACOK.find(x => x.k === p.k), most = ar(p.k) ?? p.be, e = p.db * (most - p.be);
+      return `<tr><td>${esc(m.nev)}</td><td class="sz">${esc(arF(m, p.be))}</td><td class="sz">${esc(arF(m, most))}</td><td class="sz">${esc(arF(m, p.stop))}</td><td class="sz ${e >= 0 ? "up" : "down"}">${esc((e >= 0 ? "+" : "") + usd(e))}</td></tr>`; }).join("")}</tbody></table>`
+    : `<p class="ures">Nincs nyitott pozíció.</p>`;
+  $("kotesek").innerHTML = A.kotesek.length ? `<table><thead><tr><th>Piac</th><th class="sz">Be</th><th class="sz">Ki</th><th class="sz">Eredmény</th></tr></thead><tbody>${
+    A.kotesek.slice(0, 8).map(k => { const m = PIACOK.find(x => x.k === k.k);
+      return `<tr><td>${esc(k.nev)}</td><td class="sz">${esc(arF(m, k.be))}</td><td class="sz">${esc(arF(m, k.ki))}</td><td class="sz ${k.pnl >= 0 ? "up" : "down"}">${esc((k.pnl >= 0 ? "+" : "") + usd(k.pnl))}</td></tr>`; }).join("")}</tbody></table>`
+    : `<p class="ures">Még nem zárt le kötést.</p>`;
+}
+
+// ---------- pixel rajzolás ----------
+const BLOB = [
+  "...XXXXXX...",
+  "..XXXXXXXX..",
+  ".XXXXXXXXXX.",
+  ".XXXXXXXXXX.",
+  ".XWWXXXXWWX.",
+  ".XWKXXXXWKX.",
+  ".XXXXXXXXXX.",
+  ".XXXXMMXXXX.",
+  "..XXXXXXXX..",
+  "..XX....XX.."];
+function arnyek(hex, f) {
+  const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  const k = x => Math.max(0, Math.min(255, Math.round(f < 0 ? x * (1 + f) : x + (255 - x) * f)));
+  return `rgb(${k(r)},${k(g)},${k(b)})`;
+}
+function px(c, x, y, w, h, s) { c.fillStyle = s; c.fillRect(x, y, w, h); }
+function agens(c, a, x, y, pislog, laba = true, S = 1) {
+  const px0 = px, px1 = (c2, x1, y1, w, h, st) => px0(c2, x + (x1 - x) * S, y + (y1 - y) * S, w * S, h * S, st);
+  const sotet = arnyek(a.szin, -0.3);
+  BLOB.forEach((sor, j) => {
+    if (!laba && j === 9) return;
+    [...sor].forEach((ch, i) => {
+      let s = null;
+      if (ch === "X") s = i >= 9 || j >= 8 ? sotet : a.szin;
+      else if (ch === "W") s = pislog ? sotet : "#fff";
+      else if (ch === "K") s = pislog ? sotet : "#111";
+      else if (ch === "M") s = "#3a1020";
+      if (s) px1(c, x + i, y + j, 1, 1, s);
+    });
+  });
+  const t = a.acc;
+  if (t === "antenna") { px1(c, x + 6, y - 3, 1, 3, "#ddd"); px1(c, x + 5, y - 4, 3, 1, "#ff3d8b"); }
+  if (t === "headset") { px1(c, x, y + 3, 1, 4, "#222"); px1(c, x + 11, y + 3, 1, 4, "#222"); px1(c, x + 2, y, 8, 1, "#222"); px1(c, x + 1, y + 7, 3, 1, "#222"); }
+  if (t === "visor") { px1(c, x + 1, y + 4, 10, 2, "#5ef0ff"); px1(c, x + 2, y + 4, 3, 1, "#c9fbff"); }
+  if (t === "glasses") { px1(c, x + 1, y + 3, 4, 1, "#111"); px1(c, x + 7, y + 3, 4, 1, "#111"); px1(c, x + 5, y + 4, 2, 1, "#111"); }
+  if (t === "cap") { px1(c, x + 2, y, 8, 2, "#1d4ed8"); px1(c, x + 8, y + 2, 4, 1, "#1d4ed8"); }
+  if (t === "cap2") { px1(c, x + 2, y, 8, 2, "#16a34a"); px1(c, x + 1, y + 2, 10, 1, "#15803d"); }
+  if (t === "helmet") { px1(c, x + 1, y - 1, 10, 3, "#ffd23f"); px1(c, x, y + 2, 12, 1, "#e0a800"); px1(c, x + 5, y - 2, 2, 1, "#ffd23f"); }
+  if (t === "crown") { px1(c, x + 3, y - 2, 6, 2, "#ffd23f"); px1(c, x + 3, y - 3, 1, 1, "#ffd23f"); px1(c, x + 6, y - 3, 1, 1, "#ffd23f"); px1(c, x + 8, y - 3, 1, 1, "#ffd23f"); px1(c, x + 5, y - 2, 1, 1, "#ff3d8b"); }
+}
+function monitor(c, x, y, szin, t, seed) {
+  px(c, x, y, 16, 11, "#0b0f22"); px(c, x + 1, y + 1, 14, 8, "#121a3d");
+  let yy = y + 6;
+  for (let i = 0; i < 13; i++) {
+    yy += Math.round(Math.sin((t / 600) + i * 0.9 + seed) * 1.2);
+    yy = Math.max(y + 2, Math.min(y + 8, yy));
+    px(c, x + 1 + i, yy, 1, 1, szin);
+  }
+  px(c, x + 7, y + 11, 2, 2, "#2a3266");
+}
+function asztal(c, x, y, a, t) {
+  monitor(c, x + 2, y - 13, a.szin, t, x);
+  monitor(c, x + 46, y - 13, "#8ea2ff", t, x + 7);
+}
+function asztalElo(c, x, y) {
+  px(c, x, y, 64, 3, "#3b3f6e"); px(c, x, y + 3, 64, 12, "#252a52"); px(c, x + 2, y + 5, 60, 1, "#323865");
+  px(c, x + 3, y + 7, 8, 7, "#1d2246"); px(c, x + 53, y + 7, 8, 7, "#1d2246");
+}
+const HELY = {
+  szken: { d: [6, 88] }, kotek: { d: [88, 88] }, fonok: { d: [170, 88], fonok: true },
+  vegre: { d: [6, 138] }, meret: { d: [88, 138] }, hir: { d: [170, 138] },
+  kock: { all: [36, 174] }, gyujto: { all: [196, 174] }};
+const fal = $("iroda"), fc = fal.getContext("2d");
+const buf = document.createElement("canvas"); buf.width = 240; buf.height = 200;
+const bc = buf.getContext("2d");
+const pislogok = {};
+function jelenet(t) {
+  const c = bc;
+  // fal
+  px(c, 0, 0, 240, 60, "#1a2150");
+  for (let x = 0; x < 240; x += 12) px(c, x, 0, 1, 60, "#1e2659");
+  px(c, 0, 3, 240, 1, "#ff3d8b"); px(c, 0, 56, 240, 2, "#ff3d8b"); px(c, 0, 58, 240, 2, "#6b1d48");
+  // padló
+  for (let y = 60; y < 200; y += 8) for (let x = 0; x < 240; x += 8) px(c, x, y, 8, 8, ((x + y) / 8) % 2 ? "#2b2f6b" : "#272b63");
+  // zászlók saját jellel
+  for (const bx of [22, 202]) {
+    px(c, bx, 8, 18, 34, "#20285e"); px(c, bx + 1, 9, 16, 32, "#2a3478");
+    px(c, bx, 42, 9, 4, "#20285e"); px(c, bx + 9, 42, 9, 4, "#20285e");
+    px(c, bx + 8, 17, 2, 2, "#ff3d8b"); px(c, bx + 6, 19, 6, 2, "#ff3d8b"); px(c, bx + 8, 21, 2, 6, "#ff3d8b"); px(c, bx + 6, 27, 6, 2, "#ff3d8b");
+  }
+  // növények
+  for (const [x, y] of [[2, 38], [226, 38], [84, 178], [146, 178]]) {
+    px(c, x + 2, y + 12, 8, 8, "#7a4a2a"); px(c, x + 3, y + 13, 6, 1, "#5d3620");
+    for (let i = 0; i < 5; i++) px(c, x + i * 2, y + 2 + (i % 2) * 3, 2, 10 - (i % 2) * 3, i % 2 ? "#2f9e5c" : "#3fc173");
+  }
+  // nagy képernyő
+  px(c, 62, 6, 116, 46, "#0a0d1f"); px(c, 64, 8, 112, 42, "#0e1330");
+  const m = PIACOK[falPiac % PIACOK.length], b = GY[m.k]?.bars;
+  if (b && b.length > 5) {
+    const n = 36, sor = b.slice(-n).map(x => ({ ...x })), most = ar(m.k);
+    if (most) { const u = sor.at(-1); u.c = most; u.h = Math.max(u.h, most); u.l = Math.min(u.l, most); }
+    const lo = Math.min(...sor.map(x => x.l)), hi = Math.max(...sor.map(x => x.h)), sp = hi - lo || 1;
+    const Y = v => 46 - Math.round((v - lo) / sp * 30);
+    sor.forEach((g, i) => {
+      const x = 67 + i * 3, sz = g.c >= g.o ? "#3ddc97" : "#ff5d6c";
+      px(c, x + 1, Y(g.h), 1, Y(g.l) - Y(g.h) + 1, sz);
+      const t1 = Math.min(Y(g.o), Y(g.c)); px(c, x, t1, 3, Math.max(1, Math.abs(Y(g.o) - Y(g.c))), sz);
+    });
+    if (Math.floor(t / 500) % 2) px(c, 67 + (sor.length - 1) * 3 + 3, Y(sor.at(-1).c), 2, 1, "#fff");
+  }
+  // asztalok
+  const bob = id => (aktiv === id ? (Math.floor(t / 180) % 2) : 0);
+  for (const a of AGENSEK) {
+    if (!pislogok[a.id] || t > pislogok[a.id] + 160) { if (Math.random() < 0.004) pislogok[a.id] = t; }
+    const pis = pislogok[a.id] && t - pislogok[a.id] < 160;
+    const h = HELY[a.id];
+    if (h.d) {
+      const [x, y] = h.d;
+      if (h.fonok) { px(c, x + 18, y - 26, 28, 22, "#5b2d1b"); px(c, x + 20, y - 24, 24, 18, "#7a3d24"); }
+      if (!h.fonok) asztal(c, x, y, a, t); else monitor(c, x + 46, y - 13, "#ffd23f", t, 3);
+      agens(c, a, x + 20, y - 17 - bob(a.id), pis, false, 2);
+      asztalElo(c, x, y);
+      if (h.fonok) { px(c, x + 5, y - 3, 8, 3, "#222"); px(c, x + 6, y - 4, 6, 1, "#444"); px(c, x + 2, y - 7, 4, 4, "#ffe08a"); px(c, x + 3, y - 3, 2, 3, "#8a7a3a"); }
+    } else {
+      const [x, y] = h.all;
+      if (a.id === "kock") { px(c, x - 30, y - 4, 24, 24, "#3a4072"); px(c, x - 28, y - 2, 20, 20, "#4a5190"); px(c, x - 21, y + 5, 6, 6, "#222"); px(c, x - 19, y + 7, 2, 2, "#aaa"); }
+      if (a.id === "gyujto") {
+        px(c, x - 24, y - 2, 16, 3, "#cfd6ff"); px(c, x - 22, y - 5, 12, 3, "#aab4ee"); px(c, x - 17, y + 1, 2, 14, "#8d96cc"); px(c, x - 21, y + 15, 10, 3, "#5d6699");
+        px(c, x + 28, y - 10, 12, 34, "#151a38"); for (let i = 0; i < 6; i++) px(c, x + 30, y - 7 + i * 5, 8, 2, Math.floor(t / 300 + i) % 3 ? "#3ddc97" : "#1f6b4d");
+      }
+      agens(c, a, x, y - bob(a.id), pis, true, 2);
+    }
+  }
+  // kanapé
+  px(c, 100, 180, 42, 6, "#6b2a3a"); px(c, 100, 186, 42, 10, "#8b3a4e"); px(c, 97, 182, 4, 14, "#6b2a3a"); px(c, 141, 182, 4, 14, "#6b2a3a");
+}
+function feliratok(k, t) {
+  const c = fc;
+  const font = s => `500 ${Math.round(s * k)}px "Pixelify Sans", monospace`;
+  c.textBaseline = "middle"; c.textAlign = "center";
+  const m = PIACOK[falPiac % PIACOK.length], a = ar(m.k), g = GY[m.k];
+  c.font = font(4.2); c.fillStyle = "#c9d0ff"; c.textAlign = "left";
+  c.fillText(`${m.nev} · ${g?.ido_kod || ""} · élő`, 66 * k, 12 * k);
+  if (a) { c.textAlign = "right"; c.fillStyle = "#fff"; c.fillText(arF(m, a), 174 * k, 12 * k); }
+  c.textAlign = "center"; c.font = font(3.6); c.fillStyle = "#9aa3c7";
+  c.fillText(fut ? `AZ ASZTAL DOLGOZIK · ${PIACOK.length} PIAC A FALON` : "AZ ASZTAL SZÜNETEL", 120 * k, 54.2 * k);
+  // névtáblák
+  for (const a2 of AGENSEK) {
+    const h = HELY[a2.id];
+    let x, y;
+    if (h.d) { x = h.d[0] + 32; y = h.d[1] + 10; } else { x = h.all[0] + 12; y = h.all[1] + 23; }
+    c.font = font(4); const w = c.measureText(a2.tag).width + 4 * k;
+    c.fillStyle = "rgba(10,14,31,.85)"; c.fillRect(x * k - w / 2, (y - 3) * k, w, 6 * k);
+    c.fillStyle = a2.szin; c.fillText(a2.tag, x * k, y * k);
+  }
+  // buborék
+  if (aktiv) {
+    const h = HELY[aktiv];
+    const [ax, ay] = h.d ? [h.d[0] + 32, h.d[1] - 20] : [h.all[0] + 12, h.all[1] - 4];
+    c.font = `600 ${Math.round(4.4 * k)}px Inter, system-ui, sans-serif`;
+    let s = buborek.length > 46 ? buborek.slice(0, 45) + "…" : buborek;
+    const w = Math.min(c.measureText(s).width + 8 * k, 150 * k), hh = 9 * k;
+    let bx = Math.max(2 * k, Math.min(fal.width - w - 2 * k, ax * k - w / 2)), by = Math.max(2 * k, ay * k - hh - 6 * k);
+    c.fillStyle = "#fff"; c.beginPath(); c.roundRect(bx, by, w, hh, 2 * k); c.fill();
+    c.beginPath(); c.moveTo(ax * k - 3 * k, by + hh); c.lineTo(ax * k + 3 * k, by + hh); c.lineTo(ax * k, by + hh + 4 * k); c.fill();
+    c.fillStyle = "#0a0e1f"; c.textAlign = "left";
+    while (c.measureText(s).width > w - 8 * k && s.length > 4) s = s.slice(0, -2) + "…";
+    c.fillText(s, bx + 4 * k, by + hh / 2);
+  }
+}
+function meretez() {
+  const w = fal.clientWidth, dpr = Math.min(2, devicePixelRatio || 1);
+  const W = Math.round(w * dpr), H = Math.round(W * 200 / 240);
+  if (fal.width !== W) { fal.width = W; fal.height = H; }
+}
+new ResizeObserver(meretez).observe(fal);
+const csokkent = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function rajzol(t) {
+  jelenet(csokkent ? 0 : t);
+  fc.imageSmoothingEnabled = false;
+  fc.drawImage(buf, 0, 0, fal.width, fal.height);
+  feliratok(fal.width / 240, t);
+  requestAnimationFrame(rajzol);
+}
+// fejléc arcai
+AGENSEK.forEach(a => {
+  const cv = document.createElement("canvas"); cv.width = 14; cv.height = 14;
+  const c = cv.getContext("2d"); agens(c, a, 1, 3, false, true);
+  cv.title = a.nev; $("arcok").appendChild(cv);
+});
+
+// ---------- vezérlés ----------
+$("indit").addEventListener("click", () => {
+  fut = !fut;
+  $("indit").setAttribute("aria-pressed", fut);
+  $("indit").textContent = fut ? "Asztal fut" : "Asztal áll";
+  if (fut) korFut();
+});
+let nullazKer = 0;
+$("nullaz").addEventListener("click", () => {
+  if (Date.now() - nullazKer > 4000) { nullazKer = Date.now(); $("nullaz").textContent = "Biztos? Koppints újra"; setTimeout(() => $("nullaz").textContent = "Nullázás", 4000); return; }
+  A = { keszpenz: KEZDO, pozik: [], kotesek: [], naplo: [], gorbe: [[Date.now(), KEZDO]], elemzes: null, napKezd: null, nap: null, lehul: {} };
+  ment(); $("nullaz").textContent = "Nullázás";
+  $("naplo").innerHTML = `<li class="ures" style="display:block;border:0">Újraindult 10 000 $-ral.</li>`;
+  $("elemzes").textContent = "Még nincs elemzett jel.";
+  ["el-k", "el-p", "el-m"].forEach(i => $(i).textContent = "–");
+  egyenlegRajz(); pozRajz();
+});
+setInterval(() => { $("ora").textContent = new Date().toLocaleTimeString("hu-HU", { hour: "2-digit", minute: "2-digit" }); }, 1000);
+setInterval(() => falPiac++, 8000);
+setInterval(korFut, KOR_MP * 1000);
+
+naploRajz(); elemzesRajz(); egyenlegRajz(); pozRajz(); lancRajz(); szalagRajz();
+$("ora").textContent = new Date().toLocaleTimeString("hu-HU", { hour: "2-digit", minute: "2-digit" });
+meretez();
+(document.fonts?.ready || Promise.resolve()).then(() => requestAnimationFrame(rajzol));
+korFut();
+}
+</script>
+</body>
+</html>
