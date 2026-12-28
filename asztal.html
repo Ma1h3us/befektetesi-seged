@@ -39,10 +39,6 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-off
 #szerver.hiba{color:var(--warn)}
 #korgomb{background:var(--accent);color:#0a0e1f;border-color:var(--accent)}
 #korgomb:disabled{opacity:.6}
-.kulcs{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin:10px 0}
-.kulcs input{min-height:44px;font:16px Inter;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:0 12px}
-#indit-kartya ol{margin:8px 0;padding-left:20px;font-size:14px;color:var(--muted)}
-#indit-kartya ol b{color:var(--ink)}
 .szalag{overflow:hidden;border-block:1px solid var(--line);background:var(--panel2);white-space:nowrap}
 .szalag .sor{display:inline-flex;gap:36px;padding:10px 0;animation:fut 40s linear infinite;font-variant-numeric:tabular-nums}
 .szalag b{font-weight:700;margin-right:8px}
@@ -65,7 +61,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-off
 <div class="szalag" aria-label="Élő árfolyamok"><div class="sor" id="szalag"><span class="muted">Árfolyamok betöltése…</span></div></div>
 <section class="hir">
   <div class="arcok" id="arcok" aria-hidden="true"></div>
-  <p><strong>Nyolc ügynök dolgozik egy asztalnál.</strong> 12 piacot figyelnek (10 kripto, arany, EUR/USD). Letöltik az árakat, nézik a hangulatot, jelet keresnek, belekötnek mindenbe, és csak akkor kötnek, ha a Kockázatőr is rábólint. Mindez <strong>10 000 $ virtuális pénzzel</strong> történik, valódi pénz nem mozog. <strong>Éjjel-nappal dolgoznak a GitHubon, 5 percenként egy kört</strong>, ez az oldal pedig megmutatja, mit csináltak.</p>
+  <p><strong>Nyolc ügynök dolgozik egy asztalnál.</strong> 12 piacot figyelnek (10 kripto, arany, EUR/USD). Letöltik az árakat, nézik a hangulatot, jelet keresnek, belekötnek mindenbe, és csak akkor kötnek, ha a Kockázatőr is rábólint. Mindez <strong>10 000 $ virtuális pénzzel</strong> történik, valódi pénz nem mozog. <strong>Éjjel-nappal dolgoznak egy szerveren, percenként egy kört</strong>, ez az oldal pedig megmutatja, mit csináltak.</p>
 </section>
 
 <style>
@@ -141,22 +137,6 @@ td.sz,th.sz{text-align:right}
         <div class="lanc" id="lanc"></div>
       </section>
     </div>
-    <section class="kartya" id="indit-kartya">
-      <h2>Kör indítása most <span id="kulcs-al">nincs beállítva</span></h2>
-      <p class="muted" style="margin:0;font-size:14px">A „Kör most” gomb azonnal elindít egy kört a GitHubon, nem kell a következő körre várni. Ehhez egyszer meg kell adnod egy GitHub-kulcsot, ami csak erre az egy repóra és csak futtatásra jó.</p>
-      <details id="kulcs-reszlet">
-        <summary style="cursor:pointer;min-height:40px;display:flex;align-items:center;color:var(--muted)">Kulcs beállítása</summary>
-        <ol>
-          <li>Nyisd meg: <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a></li>
-          <li>Név: <b>asztal gomb</b>, lejárat: amit szeretnél (pl. 90 nap)</li>
-          <li>Repository access: <b>Only select repositories</b> → <b>befektetesi-seged</b></li>
-          <li>Permissions → Repository permissions → <b>Actions: Read and write</b>. Mást ne kapcsolj be.</li>
-          <li>Generate token, másold ki, és illeszd be ide lent. A chatbe ne küldd el.</li>
-        </ol>
-        <div class="kulcs"><input id="ghkulcs" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…" aria-label="GitHub-kulcs"><button type="button" id="ghment">Mentés</button></div>
-        <p class="muted" style="margin:0;font-size:13px">A kulcs csak ezen az eszközön marad meg, a böngésző tárolójában. Ha törölni akarod, mentsd el üresen.</p>
-      </details>
-    </section>
     <section class="kartya" id="megb-kartya">
       <h2>Megbízások a Revolut X-re <span id="megb-al">félautomata</span></h2>
       <p class="muted" style="margin:0 0 10px;font-size:14px">Amikor az asztal papíron vesz vagy elad, itt kész megbízást kapsz a <b>saját valódi keretedre</b> méretezve. Ha beadod, azt te teszed meg a Revolut X appban, az oldal nem köt helyetted.</p>
@@ -191,7 +171,7 @@ const AGENSEK = [
   { id: "fonok",  nev: "Főnök",      tag: "FŐNÖK",   szin: "#e2e8f0", acc: "crown" }];
 const AG = Object.fromEntries(AGENSEK.map(a => [a.id, a]));
 const KEZDO = 10000;
-const ADAT_URL = "https://raw.githubusercontent.com/Ma1h3us/befektetesi-seged/adat/allapot.json";
+const SZERVER = "https://befektetesi-seged.magyarmaate.workers.dev";
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const szam = (x, d = 2) => x.toLocaleString("hu-HU", { minimumFractionDigits: d, maximumFractionDigits: d }).replace(/\u00a0/g, " ").replace("-", "−");
@@ -203,9 +183,9 @@ const varj = ms => new Promise(r => setTimeout(r, ms));
 const tolt = (k, a) => { try { return JSON.parse(localStorage.getItem(k)) ?? a; } catch { return a; } };
 const tarol = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
-// Az ügynökök a GitHubon dolgoznak; ez az oldal csak megjeleníti az állapotukat.
+// Az ügynökök a Cloudflare-en dolgoznak (worker.js); ez az oldal csak megjeleníti az állapotukat.
 const URES = { keszpenz: KEZDO, pozik: [], kotesek: [], naplo: [], gorbe: [], elemzes: null, megb: [], indulas: Date.now(), arak: {}, fal: {}, utolsoKor: [], kor: 0 };
-let A = tolt("asztal-szerver", null) || URES;
+let A = tolt("asztal-cf", null) || URES;
 let ARAK = A.arak || {}, GY = {};
 let fut = false, aktiv = null, buborek = "", falPiac = 0, jatszik = false, utolsoLatott = A.kor || 0;
 const MEGB_ALL = tolt("asztal-megb-all", {});
@@ -214,17 +194,19 @@ falBe();
 const ar = k => ARAK[k]?.ar ?? GY[k]?.bars?.at(-1)?.c ?? null;
 const egyenleg = () => A.keszpenz + A.pozik.reduce((s, p) => s + p.db * (ar(p.k) ?? p.be), 0);
 
+function atvesz(uj) {
+  if (typeof uj?.keszpenz !== "number") throw new Error("hibás adat");
+  A = uj; ARAK = A.arak || {}; falBe();
+  tarol("asztal-cf", A);
+  mindent();
+  if (A.kor !== utolsoLatott) { utolsoLatott = A.kor; lejatszas(); }
+}
 async function betolt() {
   try {
-    const r = await fetch(`${ADAT_URL}?t=${Date.now()}`, { cache: "no-store" });
-    if (r.status === 404) { allapotJel("Az ügynökök még nem futottak le. Az első kör 15 percen belül indul."); return; }
+    const r = await fetch(SZERVER + "/allapot.json", { cache: "no-store" });
+    if (r.status === 404) { allapotJel("Az ügynökök még nem futottak le. Az első kör pár percen belül indul.", true); return; }
     if (!r.ok) throw new Error(r.status);
-    const uj = await r.json();
-    if (typeof uj.keszpenz !== "number") throw new Error("hibás adat");
-    A = uj; ARAK = A.arak || {}; falBe();
-    tarol("asztal-szerver", A);
-    mindent();
-    if (A.kor !== utolsoLatott) { utolsoLatott = A.kor; lejatszas(); }
+    atvesz(await r.json());
   } catch (e) { allapotJel("Nem érem el az ügynökök adatait. A legutóbbi állapotot mutatom.", true); }
 }
 async function lejatszas() {
@@ -237,11 +219,12 @@ function allapotJel(s, hiba) {
   const el = $("szerver");
   if (s) { el.textContent = s; el.classList.toggle("hiba", !!hiba); return; }
   const kor = A.frissitve ? (Date.now() - A.frissitve) / 60e3 : null;
-  fut = kor !== null && kor < 20;
+  fut = kor !== null && kor < 5 && !A.hibas;
   el.classList.toggle("hiba", !fut);
   el.textContent = kor === null ? "Az ügynökök még nem futottak le." : fut
-    ? `Az ügynökök dolgoznak, 5 percenként · utolsó kör ${ido(A.frissitve)} · ${A.kor}. kör`
-    : `Az utolsó kör ${ido(A.frissitve)}-kor volt. A GitHub időzítője késhet, hamarosan folytatják.`;
+    ? `Az ügynökök dolgoznak, percenként · utolsó kör ${ido(A.frissitve)} · ${A.kor}. kör`
+    : A.hibas && kor < 5 ? `Az utolsó kör (${ido(A.frissitve)}) hibába futott: ${A.utolsoKor.find(u => u.msg.startsWith("Hiba"))?.msg || "ismeretlen hiba"}. A következő percben újra próbálják.`
+    : `Az utolsó kör ${ido(A.frissitve)}-kor volt, azóta nem jött új.`;
 }
 function mindent() { naploRajz(); elemzesRajz(); egyenlegRajz(); pozRajz(); szalagRajz(); megbRajz(); allapotJel(); }
 
@@ -547,38 +530,18 @@ AGENSEK.forEach(a => {
 setInterval(() => { $("ora").textContent = new Date().toLocaleTimeString("hu-HU", { hour: "2-digit", minute: "2-digit" }); }, 1000);
 setInterval(() => falPiac++, 8000);
 setInterval(betolt, 60e3);
-// ---------- kör indítása a GitHubon ----------
-const GH_KULCS = "asztal-ghkulcs";
-function kulcsJel() {
-  const van = !!tolt(GH_KULCS, "");
-  $("kulcs-al").textContent = van ? "a kulcs el van mentve" : "nincs beállítva";
-  $("ghkulcs").placeholder = van ? "a kulcs el van mentve" : "github_pat_…";
-}
-$("ghment").addEventListener("click", () => {
-  tarol(GH_KULCS, $("ghkulcs").value.trim()); $("ghkulcs").value = ""; kulcsJel();
-  if (tolt(GH_KULCS, "")) $("kulcs-reszlet").open = false;
-});
+// ---------- kör indítása most ----------
+try { localStorage.removeItem("asztal-ghkulcs"); localStorage.removeItem("asztal-szerver"); } catch {}   // a régi, GitHubos változat adatai
 $("korgomb").addEventListener("click", async () => {
-  const k = tolt(GH_KULCS, "");
-  if (!k) { $("kulcs-reszlet").open = true; $("indit-kartya").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
-  const g = $("korgomb"); g.disabled = true; g.textContent = "Indítás…";
+  const g = $("korgomb"), eddig = A.kor; g.disabled = true; g.textContent = "Fut…";
   try {
-    const r = await fetch("https://api.github.com/repos/Ma1h3us/befektetesi-seged/actions/workflows/asztal.yml/dispatches", {
-      method: "POST", headers: { Authorization: "Bearer " + k, Accept: "application/vnd.github+json", "Content-Type": "application/json" },
-      body: JSON.stringify({ ref: "main" }) });
-    if (r.status === 401 || r.status === 403 || r.status === 404) throw new Error("A kulcs nem jó vagy lejárt. Állítsd be újra.");
-    if (r.status !== 204) throw new Error("A GitHub nem fogadta el (" + r.status + ").");
-    allapotJel("Kör elindítva. Kb. 1 perc, és itt lesz az eredménye.");
-    g.textContent = "Elindítva";
-    const eddig = A.kor;
-    for (let i = 0; i < 16 && A.kor === eddig; i++) { await varj(15000); await betolt(); }
-    if (A.kor === eddig) allapotJel("A kör még nem ért ide. A GitHub néha lassabban indít, nézz vissza pár perc múlva.", true);
-  } catch (e) {
-    allapotJel(e.message === "Failed to fetch" ? "Nem érem el a GitHubot." : e.message, true);
-    if (/kulcs/.test(e.message)) $("kulcs-reszlet").open = true;
-  } finally { g.disabled = false; g.textContent = "Kör most"; }
+    const r = await fetch(SZERVER + "/kor", { method: "POST" });
+    if (!r.ok) throw new Error(r.status);
+    atvesz(await r.json());
+    g.textContent = A.kor === eddig ? "Már friss" : "Kész";
+  } catch (e) { allapotJel("A kört most nem sikerült elindítani. Percenként magától is lefut.", true); g.textContent = "Nem sikerült"; }
+  setTimeout(() => { g.disabled = false; g.textContent = "Kör most"; }, 3000);
 });
-kulcsJel();
 setInterval(() => allapotJel(), 30e3);
 
 mindent(); lancRajz();
