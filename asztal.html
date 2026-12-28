@@ -56,7 +56,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-off
 <div class="szalag" aria-label="Élő árfolyamok"><div class="sor" id="szalag"><span class="muted">Árfolyamok betöltése…</span></div></div>
 <section class="hir">
   <div class="arcok" id="arcok" aria-hidden="true"></div>
-  <p><strong>Nyolc ügynök dolgozik egy asztalnál.</strong> 12 piacot figyelnek (10 kripto, arany, EUR/USD), percenként. Letöltik az árakat, nézik a hangulatot, jelet keresnek, belekötnek mindenbe, és csak akkor kötnek, ha a Kockázatőr is rábólint. Mindez <strong>10 000 $ virtuális pénzzel</strong> történik, valódi pénz nem mozog. <strong>Éjjel-nappal dolgoznak a GitHubon</strong>, ez az oldal percenként megmutatja, mit csináltak.</p>
+  <p><strong>Nyolc ügynök dolgozik egy asztalnál.</strong> 12 piacot figyelnek (10 kripto, arany, EUR/USD). Letöltik az árakat, nézik a hangulatot, jelet keresnek, belekötnek mindenbe, és csak akkor kötnek, ha a Kockázatőr is rábólint. Mindez <strong>10 000 $ virtuális pénzzel</strong> történik, valódi pénz nem mozog. <strong>Éjjel-nappal dolgoznak a GitHubon, negyedóránként egy kört</strong>, ez az oldal pedig megmutatja, mit csináltak.</p>
 </section>
 
 <style>
@@ -212,10 +212,10 @@ function allapotJel(s, hiba) {
   const el = $("szerver");
   if (s) { el.textContent = s; el.classList.toggle("hiba", !!hiba); return; }
   const kor = A.frissitve ? (Date.now() - A.frissitve) / 60e3 : null;
-  fut = kor !== null && kor < 20;
+  fut = kor !== null && kor < 40;
   el.classList.toggle("hiba", !fut);
   el.textContent = kor === null ? "Az ügynökök még nem futottak le." : fut
-    ? `Az ügynökök dolgoznak · utolsó kör ${ido(A.frissitve)} · ${A.kor}. kör`
+    ? `Az ügynökök dolgoznak, negyedóránként · utolsó kör ${ido(A.frissitve)} · ${A.kor}. kör`
     : `Az utolsó kör ${ido(A.frissitve)}-kor volt. A GitHub időzítője késhet, hamarosan folytatják.`;
 }
 function mindent() { naploRajz(); elemzesRajz(); egyenlegRajz(); pozRajz(); szalagRajz(); megbRajz(); allapotJel(); }

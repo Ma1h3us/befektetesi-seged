@@ -1,10 +1,10 @@
 // AI kereskedőasztal – a nyolc ügynök szerveren futó változata (papírpénz).
-// GitHub Actions indítja 15 percenként; egy futás PERCEK percig dolgozik, percenként egy körrel,
-// és minden kör után elmenti az állapotot az "adat" ágra (allapot.json). Valódi pénz nem mozog.
+// GitHub Actions indítja 15 percenként; egy futás egyetlen kört csinál (PERCEK=0), és elmenti
+// az állapotot az "adat" ágra (allapot.json). Valódi pénz nem mozog.
 import { readFileSync, writeFileSync } from "node:fs";
 import { execSync } from "node:child_process";
 
-const PERCEK = +(process.env.PERCEK || 14);
+const PERCEK = +(process.env.PERCEK || 0);
 const KOR_MP = +(process.env.KOR_MP || 60);
 const KRAKEN = process.env.KRAKEN || "https://api.kraken.com/0/public";
 const FX = process.env.FX || "https://api.frankfurter.dev/v1";
@@ -219,7 +219,7 @@ const LEPESEK = [
   ["fonok", async c => {
     const eg = egyenleg();
     if (!A.bench && ar("BTC")) A.bench = { t: Date.now(), btc: ar("BTC") };
-    if (A.kor % 15 === 0 || fontos) {
+    if (fontos || Date.now() - (A.gorbe.at(-1)?.[0] || 0) > 10 * 60e3) {
       const tart = A.bench && ar("BTC") ? KEZDO * ar("BTC") / A.bench.btc : KEZDO;
       A.gorbe.push([Date.now(), eg, tart]); A.gorbe = A.gorbe.slice(-3000);
     }
@@ -236,7 +236,7 @@ async function kor() {
   }
   A.utolsoKor = korUzenetek;
   // a naplóba a fontos körök mind, a csendesek negyedóránként kerülnek
-  if (fontos || A.kor % 15 === 1) {
+  if (fontos || Date.now() - (A.naplo[0]?.t || 0) > 14 * 60e3) {
     A.naplo.unshift(...korUzenetek.slice().reverse().map(u => ({ t, ...u })));
     A.naplo = A.naplo.slice(0, 200);
   }
@@ -256,7 +256,7 @@ function ment() {
 }
 
 const vege = Date.now() + PERCEK * 60e3;
-for (let i = 0; Date.now() < vege - 20e3; i++) {
+for (;;) {
   const t0 = Date.now();
   await kor();
   ment();

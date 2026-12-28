@@ -1,6 +1,6 @@
 name: AI kereskedőasztal
 
-# Az ügynökök 15 percenként indulnak, és egy futás 14 percig dolgozik, percenként egy körrel.
+# Az ügynökök 15 percenként indulnak, és egy rövid kört csinálnak (kb. fél perc).
 # Papírpénz: valódi pénz nem mozog. Az állapot az "adat" ágon van (allapot.json).
 on:
   schedule:
@@ -22,7 +22,7 @@ permissions:
 jobs:
   asztal:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
 
@@ -52,6 +52,6 @@ jobs:
       - name: Az ügynökök dolgoznak
         run: node ugynokok.mjs
         env:
-          PERCEK: "14"
+          PERCEK: "0"
           KOZZETESZ: /tmp/adat
           NULLAZ: ${{ inputs.nullaz }}
