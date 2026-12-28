@@ -56,7 +56,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-off
 <div class="szalag" aria-label="Élő árfolyamok"><div class="sor" id="szalag"><span class="muted">Árfolyamok betöltése…</span></div></div>
 <section class="hir">
   <div class="arcok" id="arcok" aria-hidden="true"></div>
-  <p><strong>Nyolc ügynök dolgozik egy asztalnál.</strong> Letöltik az árakat, nézik a hangulatot, jelet keresnek, belekötnek mindenbe, és csak akkor kötnek, ha a Kockázatőr is rábólint. Mindez <strong>10 000 $ virtuális pénzzel</strong> történik, valódi pénz nem mozog. Csak akkor dolgoznak, amikor ez az oldal nyitva van.</p>
+  <p><strong>Nyolc ügynök dolgozik egy asztalnál.</strong> 12 piacot figyelnek (10 kripto, arany, EUR/USD), percenként frissítve. Letöltik az árakat, nézik a hangulatot, jelet keresnek, belekötnek mindenbe, és csak akkor kötnek, ha a Kockázatőr is rábólint. Mindez <strong>10 000 $ virtuális pénzzel</strong> történik, valódi pénz nem mozog. Csak akkor dolgoznak, amikor ez az oldal nyitva van.</p>
 </section>
 
 <style>
@@ -154,6 +154,14 @@ td.sz,th.sz{text-align:right}
 const PIACOK = [
   { k: "BTC", nev: "BTC/USD", cg: "bitcoin" },
   { k: "ETH", nev: "ETH/USD", cg: "ethereum" },
+  { k: "SOL", nev: "SOL/USD", cg: "solana" },
+  { k: "XRP", nev: "XRP/USD", cg: "ripple" },
+  { k: "ADA", nev: "ADA/USD", cg: "cardano" },
+  { k: "DOGE", nev: "DOGE/USD", cg: "dogecoin" },
+  { k: "AVAX", nev: "AVAX/USD", cg: "avalanche-2" },
+  { k: "LINK", nev: "LINK/USD", cg: "chainlink" },
+  { k: "DOT", nev: "DOT/USD", cg: "polkadot" },
+  { k: "LTC", nev: "LTC/USD", cg: "litecoin" },
   { k: "XAU", nev: "Arany/USD", cg: "pax-gold" },
   { k: "EUR", nev: "EUR/USD", fx: true }];
 const AGENSEK = [
@@ -233,7 +241,7 @@ async function gyertyakLe() {
     } else {
       const j = await json(`https://api.coingecko.com/api/v3/coins/${m.cg}/ohlc?vs_currency=usd&days=30`);
       GY[m.k] = { bars: j.map(([t, o, h, l, c]) => ({ t, o, h, l, c })), ido: Date.now(), ido_kod: "4 óra" };
-      await varj(2500);
+      await varj(3000);
     }
     n++;
   }
@@ -388,7 +396,7 @@ function szalagRajz() {
     const a = ARAK[m.k], v = a?.valt ?? 0;
     return `<span><b>${esc(m.nev)}</b>${esc(arF(m, ar(m.k)))} <span class="${v >= 0 ? "up" : "down"}">${v >= 0 ? "▲" : "▼"}${esc(szam(Math.abs(v) * 100))}%</span></span>`;
   }).join("");
-  if (db) $("szalag").innerHTML = db + db + db + db;
+  if (db) { $("szalag").innerHTML = db + db; $("szalag").style.animationDuration = PIACOK.length * 6 + "s"; }
 }
 function egyenlegRajz() {
   const eg = egyenleg(), v = eg / KEZDO - 1;
@@ -451,7 +459,7 @@ function pozRajz() {
 }
 
 // ---------- megbízások (félautomata) ----------
-const REVX = { BTC: "BTC-EUR", ETH: "ETH-EUR", XAU: "PAXG-EUR" };
+const REVX = Object.fromEntries(PIACOK.filter(m => m.cg).map(m => [m.k, (m.k === "XAU" ? "PAXG" : m.k) + "-EUR"]));
 const eurUsd = () => ar("EUR") || 1.08;
 function ujMegb(m) {
   A.megb.unshift({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t: Date.now(), all: "új", ...m });
@@ -475,7 +483,7 @@ function megbRajz() {
   $("megbizasok").innerHTML = A.megb.slice(0, 6).map(m => {
     const par = REVX[m.k], sz = megbSzoveg(m), v = m.tip === "VÉTEL";
     const sorok = !par ? [`Ez a piac (${m.k}) nem kereskedhető a Revolut X-en, csak papíron fut.`]
-      : v ? [`Pár: <b>${esc(par)}</b>${m.k === "XAU" ? " (aranyhoz kötött token, nézd meg, elérhető-e)" : ""}`,
+      : v ? [`Pár: <b>${esc(par)}</b>${m.k === "XAU" ? " (aranyhoz kötött token)" : ""}${["BTC", "ETH"].includes(m.k) ? "" : ". Ha nincs a Revolut X-en, hagyd ki."}`,
              k ? `Összeg: <b>${esc(szam(k * m.suly))} €</b> (a ${esc(szam(k))} €-s kereted ${esc(szam(m.suly * 100, 1))}%-a)` : `Összeg: a kereted <b>${esc(szam(m.suly * 100, 1))}%-a</b>. Add meg fent a keretet.`,
              `Stop (TP/SL-nél állítsd be): <b>${esc(szam(m.stop / eurUsd()))} €</b>`]
       : [`Pár: <b>${esc(par)}</b>`, `Add el a teljes ${esc(m.k)} pozíciót piaci áron, és töröld a hozzá tartozó stopot.`];
