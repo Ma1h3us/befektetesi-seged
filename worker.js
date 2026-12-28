@@ -23,7 +23,9 @@ const PIACOK = [
 // Bátrabb tesztbeállítás: 1 órás gyertyák, 2% kockázat, legfeljebb 3 pozíció, egyenként 25%; a maradék kb. 25% tartalék.
 const KEZDO = 10000, DIJ = 0.0015, KOCKAZAT = 0.02, MAX_POZ = 3, MAX_SULY = 0.25, NAPI_LIMIT = 0.06;
 // Esésvétel: visszapattanásra játszik, fix céllal, szoros stoppal, legfeljebb egy napig tartja.
-const ESES_RSI = 35, ESES_CEL_R = 1.5, ESES_MAX_ORA = 24, ESES_MAX_POZ = 3, ESES_SZUNET_ORA = 3;
+const ESES_RSI = 35, ESES_CEL_R = 1.5, ESES_MAX_ORA = 24, ESES_SZUNET_ORA = 3;
+// Csere: ha minden hely tele van, egy erős új jelért eladja a leggyengébb, egy helyben álló pozíciót.
+const CSERE_PONT = 65, CSERE_MAX_R = 0.3, CSERE_MIN_ORA = 2, CSERE_SZUNET_ORA = 1, CSERE_NAPI = 4;
 const GYERTYA_PERC = 5, GYERTYA_KORONKENT = 4, KEZI_SZUNET_MP = 20;
 
 // ---------- segédek ----------
@@ -68,10 +70,16 @@ function jelKeres(z, p, fx) {
     const alja = Math.min(...z.slice(-6).map(x => x.l)) - 0.25 * at;
     const tav = Math.min(2.5 * at, Math.max(0.8 * at, p - alja)), stop = p - tav;
     es = { strat: "eses", p, at, s50, r, fordulo, stop, cel: p + ESES_CEL_R * tav, jo: r <= ESES_RSI && p > fordulo && p < s50,
-      pont: Math.round(Math.max(0, Math.min(100, 50 + 2.5 * (ESES_RSI - r)))) };
+      pont: Math.round(Math.max(0, Math.min(100, 40 + 1.2 * (ESES_RSI - r) + 4 * Math.min(5, (s50 - p) / at)))) };
   }
   return { ki, es };
 }
+// A cserére jelölhető leggyengébb pozíció: elég régi, és a kockázatához képest alig haladt előre (R).
+function gyenge(pozik, arFn, most) {
+  return pozik.map(p => ({ p, r: ((arFn(p.k) ?? p.be) - p.be) / (p.r0 || Math.max(1e-12, p.be - p.stop)) }))
+    .filter(x => most - x.p.t >= CSERE_MIN_ORA * 3600e3 && x.r < CSERE_MAX_R).sort((a, b) => a.r - b.r)[0] || null;
+}
+const NEVELO = k => ["ETH", "XRP", "ADA", "AVAX", "LTC", "XAU", "EUR"].includes(k) ? "Az" : "A";
 const STRAT = { kitores: "kitörés", eses: "esésvétel" };
 
 const ures = () => ({
@@ -85,7 +93,9 @@ async function korFut(A, GY) {
   const egyenleg = () => A.keszpenz + A.pozik.reduce((s, p) => s + p.db * (ar(p.k) ?? p.be), 0);
   const frissult = [];
   let korUzenetek = [], kotes = false, hiba = false;
-  const mond = (ag, msg) => korUzenetek.push({ ag, msg });
+  const mond = (ag, msg, k) => korUzenetek.push(k ? { ag, msg, k } : { ag, msg });   // k: melyik piacról szól, ezt mutatja a grafikon
+  // a stopjához vagy céljához legközelebbi nyitott pozíció
+  const elen = () => A.pozik.map(p => { const x = ar(p.k) ?? p.be; return [p.k, Math.min(x / p.stop - 1, p.cel ? p.cel / x - 1 : 9)]; }).sort((a, b) => a[1] - b[1])[0]?.[0];
   function megb(m) {
     A.megb.unshift({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t: Date.now(), ...m });
     A.megb = A.megb.slice(0, 30);
@@ -132,42 +142,41 @@ async function korFut(A, GY) {
       let uj = 0;
       try { uj = await gyertyakLe(); } catch (e) { c.gyHiba = e.message; }
       const b = ARAK.BTC;
-      mond("gyujto", (b ? `BTC ${szam(b.ar, 0)} $ · ` : "") + `${Object.keys(ARAK).length} piac frissítve` + (uj ? `, ${uj} grafikon újratöltve` : "") + (c.gyHiba ? ` (grafikon: ${c.gyHiba})` : ""));
+      mond("gyujto", (b ? `BTC ${szam(b.ar, 0)} $ · ` : "") + `${Object.keys(ARAK).length} piac frissítve` + (uj ? `, ${uj} grafikon újratöltve` : "") + (c.gyHiba ? ` (grafikon: ${c.gyHiba})` : ""), "BTC");
     }],
     ["hir", async c => {
       const v = PIACOK.map(m => ARAK[m.k]?.valt).filter(x => x != null);
       const atl = v.length ? v.reduce((s, x) => s + x, 0) / v.length : 0;
       c.ideges = PIACOK.filter(m => Math.abs(ARAK[m.k]?.valt ?? 0) > 0.06).map(m => m.k);
       const hang = atl > 0.01 ? "derűs" : atl < -0.01 ? "borús" : "semleges";
-      mond("hir", `Hangulat: ${hang} (${szaz(atl)} ma)` + (c.ideges.length ? ` · ideges: ${c.ideges.join(", ")}` : ""));
+      mond("hir", `Hangulat: ${hang} (${szaz(atl)} ma)` + (c.ideges.length ? ` · ideges: ${c.ideges.join(", ")}` : ""), PIACOK.map(m => [m.k, Math.abs(ARAK[m.k]?.valt ?? 0)]).sort((a, b) => b[1] - a[1])[0][0]);
     }],
     ["szken", async c => {
-      if (A.pozik.length >= MAX_POZ) { c.jel = null; mond("szken", `Megvan a ${MAX_POZ} pozíció, a többi pénz tartalék. Most nem keresek újat.`); return; }
+      const teli = A.pozik.length >= MAX_POZ;
       const jok = [];
       let csucs = null, eses = null;
-      const esTele = A.pozik.filter(p => p.strat === "eses").length >= ESES_MAX_POZ;   // ilyenkor ne nyomja el a kitöréseket
       for (const m of PIACOK) {
         const b = GY[m.k]?.bars, p = ar(m.k);
         if (!b || b.length < 55 || !p || Date.now() - GY[m.k].ido > 2 * 3600e3) continue;
         if (A.pozik.some(x => x.k === m.k) || (A.lehul[m.k] && A.lehul[m.k] >= b.at(-1).t)) continue;
         const { ki, es } = jelKeres(b.slice(0, -1), p, m.fx);
-        for (const x of [ki, es]) if (x?.jo && !(x === es && esTele)) jok.push({ m, ...x });
+        for (const x of [ki, es]) if (x?.jo) jok.push({ m, ...x });
         if (ki && (!csucs || p / ki.cs > csucs.p / csucs.cs)) csucs = { m, ...ki };
         if (es && (!eses || es.r < eses.r)) eses = { m, ...es };
       }
       jok.sort((a, b) => b.pont - a.pont);
       const j = c.jel = jok[0] || null;
-      if (j) mond("szken", j.strat === "eses" ? `${j.m.nev}: beesett (RSI ${szam(j.r, 0)}) és fordul felfelé, pontszám ${j.pont}` : `${j.m.nev}: kitörés ${arF(j.m, j.cs)} fölé, pontszám ${j.pont}`);
-      else if (esTele) mond("szken", `Megvan a ${ESES_MAX_POZ} esésvétel, most csak kitörést keresek.` + (csucs ? ` Csúcshoz legközelebb ${csucs.m.nev} (${szaz(csucs.p / csucs.cs - 1)}).` : ""));
-      else if (eses && eses.r <= ESES_RSI) mond("szken", `${eses.m.nev} beesett (RSI ${szam(eses.r, 0)}), de még nem fordult. Vétel ${arF(eses.m, eses.fordulo)} fölött.`);
-      else mond("szken", csucs ? `Nincs jel. Csúcshoz legközelebb ${csucs.m.nev} (${szaz(csucs.p / csucs.cs - 1)})` + (eses ? `, legjobban beesve ${eses.m.nev} (RSI ${szam(eses.r, 0)})` : "") : "Nincs elég adat a jelhez.");
+      if (j) mond("szken", j.strat === "eses" ? `${j.m.nev}: beesett (RSI ${szam(j.r, 0)}) és fordul felfelé, pontszám ${j.pont}` : `${j.m.nev}: kitörés ${arF(j.m, j.cs)} fölé, pontszám ${j.pont}`, j.m.k);
+      else if (teli) mond("szken", `Megvan a ${MAX_POZ} pozíció, de jobb jelet keresek cserére.` + (eses && eses.r <= ESES_RSI ? ` ${eses.m.nev} beesett, a fordulásra várok.` : csucs ? ` Csúcshoz legközelebb ${csucs.m.nev} (${szaz(csucs.p / csucs.cs - 1)}).` : ""), (eses && eses.r <= ESES_RSI ? eses : csucs)?.m.k);
+      else if (eses && eses.r <= ESES_RSI) mond("szken", `${eses.m.nev} beesett (RSI ${szam(eses.r, 0)}), de még nem fordult. Vétel ${arF(eses.m, eses.fordulo)} fölött.`, eses.m.k);
+      else mond("szken", csucs ? `Nincs jel. Csúcshoz legközelebb ${csucs.m.nev} (${szaz(csucs.p / csucs.cs - 1)})` + (eses ? `, legjobban beesve ${eses.m.nev} (RSI ${szam(eses.r, 0)})` : "") : "Nincs elég adat a jelhez.", csucs?.m.k);
     }],
     ["kotek", async c => {
       const j = c.jel;
       if (!j) {
         const p = A.pozik[0];
-        mond("kotek", p ? (ar(p.k) < p.be ? `A ${p.k} még mindig a belépő alatt van. Mondtam.` : `A ${p.k} pluszban van, de ez még semmit nem jelent.`)
-          : ["Jel nélkül nincs mibe belekötnöm. Ez is gyanús.", "A semmittevés is döntés. Most jó döntés.", "Ha nincs jel, ne találjunk ki egyet."][A.kor % 3]);
+        mond("kotek", p ? (ar(p.k) < p.be ? `${NEVELO(p.k)} ${p.k} még mindig a belépő alatt van. Mondtam.` : `${NEVELO(p.k)} ${p.k} pluszban van, de ez még semmit nem jelent.`)
+          : ["Jel nélkül nincs mibe belekötnöm. Ez is gyanús.", "A semmittevés is döntés. Most jó döntés.", "Ha nincs jel, ne találjunk ki egyet."][A.kor % 3], p?.k ?? c.latott);
         return;
       }
       const zart = GY[j.m.k].bars.slice(0, -1), r = rsi([...zart.map(x => x.c), j.p]);
@@ -181,14 +190,14 @@ async function korFut(A, GY) {
       j.ok = !nem;
       A.elemzes = { t: Date.now(), piac: j.m.nev, pont: j.pont, igen: !nem, ar: j.p, strat: j.strat,
         ok: nem || (j.strat === "eses" ? `Beesett, RSI ${szam(j.r, 0)} volt, most fordul. Cél ${arF(j.m, j.cel)}.` : `Kitörés, RSI ${szam(r, 0)}, trend felfelé. Legyen, de figyelek.`) };
-      mond("kotek", nem ? `NEM: ${j.m.k}: ${nem}.` : j.strat === "eses" ? `IGEN, ${j.m.k} mehet. De eső késbe nyúlunk, stop nélkül ne.` : `IGEN, ${j.m.k} mehet. De ha rossz lesz, én szóltam.`);
+      mond("kotek", nem ? `NEM: ${j.m.k}: ${nem}.` : j.strat === "eses" ? `IGEN, ${j.m.k} mehet. De eső késbe nyúlunk, stop nélkül ne.` : `IGEN, ${j.m.k} mehet. De ha rossz lesz, én szóltam.`, j.m.k);
     }],
     ["meret", async c => {
       const j = c.jel;
-      if (!j || !j.ok) { mond("meret", "Nincs mit méreteznem."); return; }
+      if (!j || !j.ok) { mond("meret", "Nincs mit méreteznem.", c.latott); return; }
       const eg = egyenleg(), stop = j.stop;
       j.db = Math.min(eg * KOCKAZAT / (j.p - stop), eg * MAX_SULY / j.p);
-      mond("meret", `${szam(j.db, j.p > 100 ? 5 : 2)} ${j.m.k} ≈ ${usd(j.db * j.p)}, stop ${arF(j.m, stop)}, kockázat ${usd(j.db * (j.p - stop))}`);
+      mond("meret", `${szam(j.db, j.p > 100 ? 5 : 2)} ${j.m.k} ≈ ${usd(j.db * j.p)}, stop ${arF(j.m, stop)}, kockázat ${usd(j.db * (j.p - stop))}`, j.m.k);
     }],
     ["kock", async c => {
       const j = c.jel, eg = egyenleg(), ma = budapestNap(Date.now());
@@ -196,22 +205,31 @@ async function korFut(A, GY) {
       const napi = eg / A.napKezd - 1;
       if (!j || !j.ok) { mond("kock", `Rendben. Napi eredmény ${szaz(napi)}, ${A.pozik.length} nyitott pozíció.`); return; }
       let nem = null;
-      if (j.strat === "eses" && A.pozik.filter(p => p.strat === "eses").length >= ESES_MAX_POZ) nem = `már ${ESES_MAX_POZ} esésvétel nyitva, ezek együtt mozognak`;
-      else if (A.pozik.length >= MAX_POZ) nem = `már ${MAX_POZ} pozíció nyitva`;
-      else if (napi <= -NAPI_LIMIT) nem = `ma már ${szam(NAPI_LIMIT * 100, 0)}%-ot buktunk, mára elég`;
-      else if (A.keszpenz < j.db * j.p * (1 + DIJ)) nem = "nincs rá elég készpénz";
+      let ki = null;
+      if (A.pozik.length >= MAX_POZ) {
+        const t = Date.now(), cs = A.cserek = (A.cserek || []).filter(x => t - x < 24 * 3600e3);
+        ki = gyenge(A.pozik, ar, t);
+        if (j.pont < CSERE_PONT) nem = `mind a ${MAX_POZ} hely tele van, és ez a jel nem elég erős a cseréhez (${j.pont} pont)`;
+        else if (!ki) nem = `mind a ${MAX_POZ} hely tele van, és egyik pozíció sem elég gyenge vagy régi a cseréhez`;
+        else if (cs.length && t - cs.at(-1) < CSERE_SZUNET_ORA * 3600e3) nem = "nemrég cseréltünk, előbb várjunk egy órát";
+        else if (cs.length >= CSERE_NAPI) nem = `ma már ${CSERE_NAPI} csere volt, a díjak elvinnék a hasznot`;
+      }
+      if (!nem && napi <= -NAPI_LIMIT) nem = `ma már ${szam(NAPI_LIMIT * 100, 0)}%-ot buktunk, mára elég`;
+      else if (!nem && A.keszpenz + (ki ? ki.p.db * (ar(ki.p.k) ?? 0) * (1 - DIJ) : 0) < j.db * j.p * (1 + DIJ)) nem = "nincs rá elég készpénz";
       j.mehet = !nem;
-      mond("kock", nem ? `NEM. ${nem[0].toUpperCase() + nem.slice(1)}.` : "Átengedem. Tőkeáttétel nincs, a stop a helyén.");
+      if (j.mehet && ki) j.csere = ki.p.k;
+      mond("kock", nem ? `NEM. ${nem[0].toUpperCase() + nem.slice(1)}.` : j.csere ? `Csere: kiszáll ${j.csere}, mert egy helyben áll, és bejön ${j.m.k}.` : "Átengedem. Tőkeáttétel nincs, a stop a helyén.", j.m.k);
     }],
     ["vegre", async c => {
       const lepes = [];
+      let erintett = null;
       for (const p of [...A.pozik]) {
         const most = ar(p.k), m = PIACOK.find(x => x.k === p.k), b = GY[p.k]?.bars;
         if (!most) continue;
         p.csucs = Math.max(p.csucs, most);
         const st = p.strat || "kitores", at = b ? atr(b.slice(0, -1)) : null;
         if (st === "kitores" && at) p.stop = Math.max(p.stop, p.csucs - 2.5 * at);
-        const ok = most <= p.stop ? "stop" : p.cel && most >= p.cel ? "cél" : st === "eses" && Date.now() - p.t > ESES_MAX_ORA * 3600e3 ? "lejárt" : null;
+        const ok = most <= p.stop ? "stop" : p.cel && most >= p.cel ? "cél" : st === "eses" && Date.now() - p.t > ESES_MAX_ORA * 3600e3 ? "lejárt" : c.jel?.mehet && c.jel.csere === p.k ? "csere" : null;
         if (ok) {
           const ki = most * (1 - DIJ), pnl = p.db * (ki - p.be);
           A.keszpenz += p.db * ki;
@@ -221,20 +239,23 @@ async function korFut(A, GY) {
           e.n++; e.pnl += pnl; if (pnl > 0) e.nyert++;
           A.kotesek = A.kotesek.slice(0, 50);
           if (b) A.lehul[p.k] = b.at(-1).t + (st === "eses" ? ESES_SZUNET_ORA * 3600e3 : 0);
+          erintett = p.k;
           lepes.push(`${p.k} zárva (${ok}) ${arF(m, most)}-n, ${pnl >= 0 ? "+" : ""}${usd(pnl)}`);
           megb({ tip: "ELADÁS", k: p.k, ar: most });
         }
       }
       const j = c.jel;
-      if (j && j.ok && j.mehet) {
+      if (j && j.ok && j.mehet && A.pozik.length < MAX_POZ) {
+        if (j.csere) A.cserek.push(Date.now());
         const be = j.p * (1 + DIJ);
         A.keszpenz -= j.db * be;
-        A.pozik.push({ k: j.m.k, db: j.db, be, stop: j.stop, csucs: j.p, t: Date.now(), strat: j.strat, ...(j.cel ? { cel: j.cel } : {}) });
+        A.pozik.push({ k: j.m.k, db: j.db, be, stop: j.stop, csucs: j.p, t: Date.now(), strat: j.strat, r0: be - j.stop, ...(j.cel ? { cel: j.cel } : {}) });
+        erintett = j.m.k;
         lepes.push(`Vétel (${STRAT[j.strat]}): ${szam(j.db, j.p > 100 ? 5 : 2)} ${j.m.k} ${arF(j.m, j.p)}-n`);
         megb({ tip: "VÉTEL", k: j.m.k, ar: j.p, suly: j.db * j.p / egyenleg(), stop: j.stop, strat: j.strat, ...(j.cel ? { cel: j.cel } : {}) });
       }
       kotes = lepes.length > 0;
-      mond("vegre", kotes ? lepes.join(" · ") : "Nincs teendő, a stopok a helyükön.");
+      mond("vegre", kotes ? lepes.join(" · ") : "Nincs teendő, a stopok a helyükön.", kotes ? erintett : elen());
     }],
     ["fonok", async c => {
       const eg = egyenleg();
@@ -251,7 +272,7 @@ async function korFut(A, GY) {
   A.kor = (A.kor || 0) + 1;
   const c = {}, t = Date.now();
   for (const [id, fn] of LEPESEK) {
-    try { await fn(c); }
+    try { await fn(c); if (id === "szken") c.latott = korUzenetek.at(-1)?.k; }
     catch (e) { hiba = true; mond(id, "Hiba: " + e.message); if (id === "gyujto") break; }   // friss ár nélkül nincs kötés
   }
   A.utolsoKor = korUzenetek;
@@ -266,7 +287,7 @@ async function korFut(A, GY) {
   }
   A.hibas = hiba;
   A.fal = Object.fromEntries(PIACOK.filter(m => GY[m.k]).map(m => [m.k, { ido_kod: GY[m.k].ido_kod,
-    bars: GY[m.k].bars.slice(-40).map(b => [b.t, +b.o.toPrecision(7), +b.h.toPrecision(7), +b.l.toPrecision(7), +b.c.toPrecision(7)]) }]));
+    bars: GY[m.k].bars.slice(-72).map(b => [b.t, +b.o.toPrecision(7), +b.h.toPrecision(7), +b.l.toPrecision(7), +b.c.toPrecision(7)]) }]));
   A.egyenleg = egyenleg();
   A.frissitve = Date.now();
   return frissult;
@@ -274,11 +295,12 @@ async function korFut(A, GY) {
 
 // ---------- visszateszt az elmúlt kb. 30 nap óránkénti gyertyáin ----------
 // Óvatos feltevések: a stop mindig megelőzi a célt, és a belépés gyertyáján belül is kiüthet.
-function szimulal(adat, engedett) {
+function szimulal(adat, engedett, { csere = false, max = MAX_POZ, suly = MAX_SULY } = {}) {
   const idok = [...new Set(Object.values(adat).flatMap(b => b.map(x => x.t)))].sort((a, b) => a - b);
   const hol = Object.fromEntries(Object.entries(adat).map(([k, b]) => [k, new Map(b.map((x, i) => [x.t, i]))]));
   let kp = KEZDO, csucs = KEZDO, eses = 0;
-  const poz = {}, lehul = {}, utolso = {}, e = { n: 0, nyert: 0 };
+  const poz = {}, lehul = {}, utolso = {}, e = { n: 0, nyert: 0, csere: 0 };
+  let cserek = [];
   const ertek = () => kp + Object.entries(poz).reduce((s, [k, p]) => s + p.db * (utolso[k] ?? p.be), 0);
   const zar = (k, p, ar, t) => { const ki = ar * (1 - DIJ); kp += p.db * ki; e.n++; if (ki > p.be) e.nyert++; delete poz[k]; lehul[k] = t + (p.strat === "eses" ? ESES_SZUNET_ORA * 3600e3 : 0); };
   for (const t of idok.slice(60)) {
@@ -305,18 +327,26 @@ function szimulal(adat, engedett) {
     }
     jelek.sort((a, b) => b.pont - a.pont);
     for (const j of jelek) {
-      if (poz[j.k] || Object.keys(poz).length >= MAX_POZ) continue;
-      if (j.strat === "eses" && Object.values(poz).filter(p => p.strat === "eses").length >= ESES_MAX_POZ) continue;
-      const eg = ertek(), db = Math.min(eg * KOCKAZAT / (j.p - j.stop), eg * MAX_SULY / j.p), be = j.p * (1 + DIJ);
+      if (poz[j.k]) continue;
+      let ki = null;
+      if (Object.keys(poz).length >= max) {
+        cserek = cserek.filter(x => t - x < 24 * 3600e3);
+        if (!csere || j.pont < CSERE_PONT || cserek.length >= CSERE_NAPI || (cserek.length && t - cserek.at(-1) < CSERE_SZUNET_ORA * 3600e3)) continue;
+        const zaroar = k => { const i = hol[k].get(t); return i == null ? null : adat[k][i].c; };
+        ki = gyenge(Object.entries(poz).map(([k, p]) => ({ k, ...p })), zaroar, t);
+        if (!ki || zaroar(ki.p.k) == null) continue;
+        zar(ki.p.k, poz[ki.p.k], zaroar(ki.p.k), t); cserek.push(t); e.csere++;
+      }
+      const eg = ertek(), db = Math.min(eg * KOCKAZAT / (j.p - j.stop), eg * suly / j.p), be = j.p * (1 + DIJ);
       if (kp < db * be) continue;
-      kp -= db * be; poz[j.k] = { db, be, stop: j.stop, cel: j.cel, csucs: j.p, strat: j.strat, t };
+      kp -= db * be; poz[j.k] = { db, be, stop: j.stop, cel: j.cel, csucs: j.p, strat: j.strat, t, r0: be - j.stop };
       utolso[j.k] = j.p;
       if (j.g.l <= j.stop && j.g.c < j.p) zar(j.k, poz[j.k], j.stop, t);
     }
     for (const k in adat) { const i = hol[k].get(t); if (i != null) utolso[k] = adat[k][i].c; }
     const v = ertek(); csucs = Math.max(csucs, v); eses = Math.min(eses, v / csucs - 1);
   }
-  return { hozam: +(ertek() / KEZDO - 1).toFixed(5), kotes: e.n, nyert: e.nyert, legnagyobbEses: +eses.toFixed(5) };
+  return { hozam: +(ertek() / KEZDO - 1).toFixed(5), kotes: e.n, nyert: e.nyert, ...(csere ? { csere: e.csere } : {}), legnagyobbEses: +eses.toFixed(5) };
 }
 async function visszateszt() {
   const adat = {};
@@ -331,6 +361,7 @@ async function visszateszt() {
   const elso = fel(0, kozep), masodik = fel(kozep - 60 * 3600e3, t1);
   const tart = (d, k) => +(d[k].at(-1).c / d[k][60].o - 1).toFixed(5);
   const sor = d => ({ kitores: szimulal(d, ["kitores"]), eses: szimulal(d, ["eses"]), egyutt: szimulal(d, ["kitores", "eses"]),
+    csere: szimulal(d, ["kitores", "eses"], { csere: true }), ot: szimulal(d, ["kitores", "eses"], { max: 5, suly: 0.19 }),
     btcTartas: tart(d, "BTC"), mindTartas: +(Object.keys(d).reduce((s, k) => s + tart(d, k), 0) / Object.keys(d).length).toFixed(5) });
   return { t: Date.now(), tol: t0, ig: t1, egesz: sor(adat), elsoFel: sor(elso), masodikFel: sor(masodik) };
 }
@@ -371,7 +402,7 @@ export class Asztal {
   }
 }
 
-const TESZT_V = 2;   // emeld, ha a szabályok változnak
+const TESZT_V = 3;   // emeld, ha a szabályok változnak
 const FEJ = { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" };
 const asztal = env => env.ASZTAL.get(env.ASZTAL.idFromName("fo"));
 

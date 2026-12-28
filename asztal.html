@@ -69,7 +69,17 @@ main{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px;
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
 .iroda{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#141a3d;align-self:start}
 .iroda canvas{display:block;width:100%;aspect-ratio:240/200;image-rendering:pixelated}
-.oldal{display:grid;gap:16px;align-content:start}
+.oldal,.bal{display:grid;gap:16px;align-content:start}
+.kartya h2 .gnev{font:inherit;color:var(--ink)}
+.miert{margin:0 0 10px;font-size:14px;color:var(--muted);min-height:2.9em}
+.miert b{color:var(--ink)}
+.grafdoboz{position:relative}
+#graf{display:block;width:100%;height:300px;touch-action:pan-y}
+.gtip{position:absolute;top:0;pointer-events:none;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:12px;line-height:1.45;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chipek{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chipek button{min-height:40px;padding:0 12px;font-size:13px;border-radius:999px;background:var(--panel2);color:var(--muted)}
+.chipek button[aria-pressed=true]{background:var(--ink);color:#0a0e1f;border-color:var(--ink)}
+.chipek button.nyitott{border-color:var(--up)}
 .kartya{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
 .kartya h2{font-size:20px;margin-bottom:10px;display:flex;justify-content:space-between;gap:12px;align-items:baseline}
 .kartya h2 span{font:500 13px Inter;color:var(--muted)}
@@ -118,9 +128,17 @@ td.sz,th.sz{text-align:right}
 .megb .allapot{font-size:13px;color:var(--muted)}
 </style>
 <main>
+  <div class="bal">
   <section class="iroda" aria-label="Az iroda: nyolc ügynök az asztaloknál">
     <canvas id="iroda" width="960" height="800"></canvas>
   </section>
+  <section class="kartya" id="graf-kartya">
+    <h2><span class="gnev" id="graf-nev">Grafikon</span> <span id="graf-ar"></span></h2>
+    <p class="miert" id="graf-miert">Betöltés…</p>
+    <div class="grafdoboz"><svg id="graf" role="img" aria-label="Gyertyagrafikon"></svg><div id="graf-tip" class="gtip" hidden></div></div>
+    <div class="chipek" id="chipek" role="group" aria-label="Melyik piac grafikonja látszik"></div>
+  </section>
+  </div>
   <div class="oldal">
     <section class="kartya">
       <h2>Egyenleg <span id="eg-al">virtuális pénz</span></h2>
@@ -157,7 +175,7 @@ td.sz,th.sz{text-align:right}
       <h2 style="margin-top:18px">Utolsó kötések</h2>
       <div id="stratok"></div>
       <div id="kotesek"><p class="ures">Még nem zárt le kötést.</p></div>
-      <p class="lab">A szaggatott vonal azt mutatja, mennyit érne a 10 000 $, ha az induláskor BTC-t vettél volna és csak tartod. <b>Kitörés:</b> veszünk, ha az ár a 20 órás csúcs fölé megy, emelkedő trendben. A stop 2 ATR-rel lejjebb indul, és követi az árat. <b>Esésvétel:</b> veszünk, ha a piac túl nagyot esett (RSI 35 alatt volt), és az ár az előző óra csúcsa fölé fordult. A cél másfélszer akkora, mint a kockázat, és legfeljebb 24 óráig tartjuk. <b>Mindkettő:</b> 1 órás gyertyák, csak vétel, tőkeáttétel nélkül, kötésenként 2% kockázat, egy pozíció legfeljebb 25%, egyszerre legfeljebb 3, a maradék kb. 25% tartalék, napi 6% veszteségkorlát. Díj és csúszás: 0,15% oldalanként. Ez játék és tanulás, nem befektetési tanács.</p>
+      <p class="lab">A szaggatott vonal azt mutatja, mennyit érne a 10 000 $, ha az induláskor BTC-t vettél volna és csak tartod. <b>Kitörés:</b> veszünk, ha az ár a 20 órás csúcs fölé megy, emelkedő trendben. A stop 2 ATR-rel lejjebb indul, és követi az árat. <b>Esésvétel:</b> veszünk, ha a piac túl nagyot esett (RSI 35 alatt volt), és az ár az előző óra csúcsa fölé fordult. A cél másfélszer akkora, mint a kockázat, és legfeljebb 24 óráig tartjuk. <b>Mindkettő:</b> 1 órás gyertyák, csak vétel, tőkeáttétel nélkül, kötésenként 2% kockázat, egy pozíció legfeljebb 25%, egyszerre legfeljebb 3, a maradék kb. 25% tartalék. <b>Csere:</b> ha mind a 3 hely tele van, és erős új jel jön, eladjuk a leggyengébb pozíciót, ha már legalább 2 órája egy helyben áll; óránként legfeljebb egyet, naponta legfeljebb 4-et. További korlát: napi 6% veszteségkorlát. Díj és csúszás: 0,15% oldalanként. Ez játék és tanulás, nem befektetési tanács.</p>
     </section>
   </div>
 </main>
@@ -196,7 +214,7 @@ const tarol = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 const URES = { keszpenz: KEZDO, pozik: [], kotesek: [], naplo: [], gorbe: [], elemzes: null, megb: [], indulas: Date.now(), arak: {}, fal: {}, utolsoKor: [], kor: 0 };
 let A = tolt("asztal-cf", null) || URES;
 let ARAK = A.arak || {}, GY = {};
-let fut = false, aktiv = null, buborek = "", falPiac = 0, jatszik = false, utolsoLatott = A.kor || 0;
+let fut = false, aktiv = null, buborek = "", jatszik = false, utolsoLatott = A.kor || 0;
 const MEGB_ALL = tolt("asztal-megb-all", {});
 function falBe() { GY = Object.fromEntries(Object.entries(A.fal || {}).map(([k, f]) => [k, { ido_kod: f.ido_kod, bars: f.bars.map(([t, o, h, l, c]) => ({ t, o, h, l, c })) }])); }
 falBe();
@@ -207,6 +225,8 @@ function atvesz(uj) {
   if (typeof uj?.keszpenz !== "number") throw new Error("hibás adat");
   A = uj; ARAK = A.arak || {}; falBe();
   tarol("asztal-cf", A);
+  betoltve = true;
+  if (!jatszik) nyugalom();
   mindent();
   if (A.kor !== utolsoLatott) { utolsoLatott = A.kor; lejatszas(); }
 }
@@ -218,15 +238,23 @@ async function betolt() {
     atvesz(await r.json());
   } catch (e) { allapotJel("Nem érem el az ügynökök adatait. A legutóbbi állapotot mutatom.", true); }
 }
+// ---------- melyik piacot nézik ----------
+let nezett = null, valasztott = null, betoltve = false;   // nezett: a bot piaca, valasztott: amit te választottál
+function nyugalom() {   // két kör között az marad kint, amit a Szkenner nézett, ennek híján egy nyitott pozíció
+  const u = (A.utolsoKor || []).find(x => x.ag === "szken" && x.k) || (A.utolsoKor || []).find(x => x.k);
+  nezett = u ? { k: u.k, ag: u.ag, msg: u.msg } : A.pozik[0] ? { k: A.pozik[0].k } : null;
+}
+const grafPiac = () => PIACOK.find(m => m.k === (valasztott || nezett?.k)) || PIACOK[0];
 async function lejatszas() {
   if (jatszik || !A.utolsoKor?.length) return;
   jatszik = true;
-  for (const u of A.utolsoKor) { aktiv = u.ag; buborek = u.msg; lancRajz(); await varj(2600); }
-  aktiv = null; buborek = ""; lancRajz(); jatszik = false;
+  for (const u of A.utolsoKor) { aktiv = u.ag; buborek = u.msg; if (u.k) nezett = { k: u.k, ag: u.ag, msg: u.msg }; lancRajz(); grafRajz(); await varj(2600); }
+  nyugalom(); aktiv = null; buborek = ""; grafRajz(); lancRajz(); jatszik = false;
 }
 function allapotJel(s, hiba) {
   const el = $("szerver");
   if (s) { el.textContent = s; el.classList.toggle("hiba", !!hiba); return; }
+  if (!betoltve && A.frissitve) { fut = false; el.classList.remove("hiba"); el.textContent = "Friss adatok letöltése…"; return; }
   const kor = A.frissitve ? (Date.now() - A.frissitve) / 60e3 : null;
   fut = kor !== null && kor < 5 && !A.hibas;
   el.classList.toggle("hiba", !fut);
@@ -236,7 +264,7 @@ function allapotJel(s, hiba) {
     : `Az utolsó kör ${ido(A.frissitve)}-kor volt, azóta nem jött új.`;
 }
 const STRAT = { kitores: "Kitörés", eses: "Esésvétel" }, stratNev = x => STRAT[x.strat || "kitores"];
-function mindent() { naploRajz(); elemzesRajz(); egyenlegRajz(); pozRajz(); szalagRajz(); probaRajz(); megbRajz(); allapotJel(); }
+function mindent() { naploRajz(); elemzesRajz(); egyenlegRajz(); pozRajz(); szalagRajz(); grafRajz(); probaRajz(); megbRajz(); allapotJel(); }
 
 // ---------- jobb oldal ----------
 function szalagRajz() {
@@ -276,6 +304,64 @@ function gorbeRajz() {
     <path d="${d}" fill="none" stroke="${szin}" stroke-width="2"/>`;
 }
 new ResizeObserver(gorbeRajz).observe($("gorbe"));
+// ---------- a nézett piac grafikonja ----------
+let GRAF = null;
+function grafRajz() {
+  const m = grafPiac(), g = GY[m.k], svg = $("graf"), most = ar(m.k), poz = A.pozik.find(p => p.k === m.k), v = ARAK[m.k]?.valt ?? 0;
+  $("graf-nev").textContent = m.nev;
+  $("graf-ar").innerHTML = most ? `${esc(arF(m, most))} <b class="${v >= 0 ? "up" : "down"}">${v >= 0 ? "▲" : "▼"}${esc(szam(Math.abs(v) * 100))}%</b>` : "";
+  const ag = !valasztott && nezett?.ag ? AG[nezett.ag] : null;
+  $("graf-miert").innerHTML = valasztott ? `Ezt te választottad.${poz ? ` Nyitott pozíció: <b>${esc(stratNev(poz).toLowerCase())}</b>.` : ""} A „Bot követése” gombbal újra azt látod, amit ő néz.`
+    : ag ? `<b style="color:${ag.szin}">${esc(ag.nev)}:</b> ${esc(nezett.msg)}` : "Az első kör után itt látod, melyik piacot nézi a bot.";
+  $("chipek").innerHTML = `<button type="button" data-graf="" aria-pressed="${!valasztott}">Bot követése</button>` + PIACOK.map(x =>
+    `<button type="button" data-graf="${x.k}" class="${A.pozik.some(p => p.k === x.k) ? "nyitott" : ""}" aria-pressed="${valasztott === x.k}">${x.k === "XAU" ? "Arany" : x.k}</button>`).join("");
+  const w = svg.clientWidth || 340, h = 300; svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  if (!g || g.bars.length < 5) { GRAF = null; svg.innerHTML = `<text x="${w / 2}" y="${h / 2}" text-anchor="middle" fill="#9aa3c7" font-size="14">Ehhez a piachoz még nincs grafikon</text>`; return; }
+  const jobb = 74, alul = 22, W = w - jobb, n = Math.min(g.bars.length, Math.max(30, Math.floor(W / 6))), b = g.bars.slice(-n).map(x => ({ ...x }));
+  if (most) { const u = b.at(-1); u.c = most; u.h = Math.max(u.h, most); u.l = Math.min(u.l, most); }
+  // szintek: nyitott pozíciónál belépő, stop, cél; egyébként a két vételi szint
+  const szintek = poz ? [["Belépő", poz.be, "#e9ecf8"], ["Stop", poz.stop, "#ff5d6c"], ...(poz.cel ? [["Cél", poz.cel, "#3ddc97"]] : [])]
+    : g.bars.length > 21 ? [["Kitörés", Math.max(...g.bars.slice(-21, -1).map(x => x.h)), "#ffc548"], ...(m.fx ? [] : [["Fordulás", g.bars.at(-2).h, "#60a5fa"]])] : [];
+  const ert = [...b.flatMap(x => [x.h, x.l]), ...szintek.map(x => x[1])], lo = Math.min(...ert), hi = Math.max(...ert), sp = hi - lo || hi * 0.01 || 1;
+  const Y = x => 10 + (h - alul - 20) * (1 - (x - lo) / sp), lep = W / n, X = i => lep * (i + 0.5), tw = Math.max(2, Math.min(9, lep * 0.66));
+  let ki = "";
+  for (let i = 0; i <= 3; i++) { const y = 10 + (h - alul - 20) * i / 3; ki += `<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="#232c55" stroke-width="1"/>`; }
+  const db = Math.max(2, Math.floor(W / 110));
+  for (let i = 0; i < db; i++) { const q = Math.round((i + 0.5) * n / db), d = new Date(b[q].t);
+    ki += `<text x="${X(q)}" y="${h - 6}" text-anchor="middle" fill="#9aa3c7" font-size="11">${esc(g.ido_kod === "1 nap" ? d.toLocaleDateString("hu-HU", { month: "short", day: "numeric" }) : d.toLocaleDateString("hu-HU", { weekday: "short" }) + " " + d.toLocaleTimeString("hu-HU", { hour: "2-digit", minute: "2-digit" }))}</text>`; }
+  b.forEach((x, i) => { const c = x.c >= x.o ? "#3ddc97" : "#ff5d6c", t = Y(Math.max(x.o, x.c)), a = Y(Math.min(x.o, x.c));
+    ki += `<line x1="${X(i)}" x2="${X(i)}" y1="${Y(x.h)}" y2="${Y(x.l)}" stroke="${c}" stroke-width="1"/><rect x="${X(i) - tw / 2}" y="${t}" width="${tw}" height="${Math.max(1, a - t)}" fill="${c}"/>`; });
+  // a vétel helye
+  if (poz) { const i = b.findLastIndex(x => x.t <= poz.t); if (i >= 0) ki += `<circle cx="${X(i)}" cy="${Y(poz.be)}" r="5" fill="#ff3d8b" stroke="#111733" stroke-width="2"/>`; }
+  // feliratok a jobb szélen, úgy eltolva, hogy ne fedjék egymást
+  const cimk = [...szintek.map(([nev, x, c]) => ({ nev, x, c, y: Y(x) })), ...(most ? [{ nev: "Most", x: most, c: "#ff3d8b", y: Y(most) }] : [])].sort((p, q) => p.y - q.y);
+  const KOZ = 27; cimk.forEach((c, i) => { c.ly = Math.max(c.y, i ? cimk[i - 1].ly + KOZ : 14); });
+  for (let i = cimk.length - 1, max = h - alul - 14; i >= 0; i--) { cimk[i].ly = Math.min(cimk[i].ly, max); max = cimk[i].ly - KOZ; }
+  for (const c of cimk) ki += `<line x1="0" x2="${W}" y1="${c.y}" y2="${c.y}" stroke="${c.c}" stroke-width="1.5" ${c.nev === "Most" ? "" : 'stroke-dasharray="5 4"'} opacity="${c.nev === "Most" ? 0.55 : 0.9}"/>
+    <path d="M${W},${c.y}L${W + 7},${c.ly}" stroke="${c.c}" fill="none"/><text x="${W + 10}" y="${c.ly - 2}" fill="${c.c}" font-size="11" font-weight="600">${c.nev}</text><text x="${W + 10}" y="${c.ly + 10}" fill="#e9ecf8" font-size="11">${esc(arF(m, c.x))}</text>`;
+  svg.innerHTML = ki + `<line id="graf-szal" y1="0" y2="${h - alul}" stroke="#9aa3c7" stroke-width="1" visibility="hidden"/>`;
+  svg.setAttribute("aria-label", `${m.nev}, ${g.ido_kod === "1 nap" ? "napi" : "órás"} gyertyák. ` + cimk.map(c => `${c.nev}: ${arF(m, c.x)}`).join(", "));
+  GRAF = { m, b, X, W, n, lep, nap: g.ido_kod === "1 nap" }; tippEl();
+}
+function tippEl() { $("graf-tip").hidden = true; $("graf-szal")?.setAttribute("visibility", "hidden"); }
+$("graf").addEventListener("pointermove", ev => {
+  if (!GRAF) return;
+  const r = $("graf").getBoundingClientRect(), i = Math.floor((ev.clientX - r.left) / GRAF.lep), x = GRAF.b[i], tip = $("graf-tip");
+  if (!x) return tippEl();
+  const d = new Date(x.t), f = v => esc(arF(GRAF.m, v));
+  tip.innerHTML = `${esc(d.toLocaleDateString("hu-HU", { month: "short", day: "numeric" }))}${GRAF.nap ? "" : " " + esc(ido(x.t))}<br>Nyitó ${f(x.o)} · Záró ${f(x.c)}<br>Csúcs ${f(x.h)} · Alja ${f(x.l)}`;
+  tip.hidden = false;
+  tip.style.left = Math.max(0, Math.min(r.width - tip.offsetWidth, GRAF.X(i) + (i > GRAF.n / 2 ? -tip.offsetWidth - 10 : 10))) + "px";
+  const sz = $("graf-szal"); sz.setAttribute("x1", GRAF.X(i)); sz.setAttribute("x2", GRAF.X(i)); sz.setAttribute("visibility", "visible");
+});
+for (const t of ["pointerleave", "pointercancel"]) $("graf").addEventListener(t, tippEl);
+$("chipek").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-graf]"); if (!b) return;
+  const k = b.dataset.graf; valasztott = k || null; grafRajz();
+  document.querySelector(`#chipek [data-graf="${k}"]`)?.focus({ preventScroll: true });
+});
+let grafSz = 0;
+new ResizeObserver(() => { const w = $("graf").clientWidth; if (w !== grafSz) { grafSz = w; grafRajz(); } }).observe($("graf"));
 function elemzesRajz() {
   const e = A.elemzes;
   if (!e) return;
@@ -328,7 +414,7 @@ function proba() {
   const nap = A.kor ? Math.max(0, (Date.now() - A.indulas) / 864e5) : 0, n = Object.values(A.strat || {}).reduce((s, e) => s + e.n, 0);
   let cs = KEZDO, es = 0;
   for (const x of [...A.gorbe.map(g => g[1]), eg]) { cs = Math.max(cs, x); es = Math.min(es, x / cs - 1); }
-  const perc = A.frissitve ? (Date.now() - A.indulas) / 60e3 : 0, megy = perc ? Math.min(1, A.kor / Math.max(1, Math.floor(perc))) : 0;
+  const perc = A.frissitve ? ((betoltve ? Date.now() : A.frissitve) - A.indulas) / 60e3 : 0, megy = perc ? Math.min(1, A.kor / Math.max(1, Math.floor(perc))) : 0;
   const eleg = nap >= 28 && n >= 50;   // az eredményről addig nincs ítélet
   return [
     ["Legalább 28 napja fut", nap >= 28 ? 1 : 0, `${szam(nap, nap < 10 ? 1 : 0)} / 28 nap`],
@@ -471,7 +557,7 @@ function jelenet(t) {
   }
   // nagy képernyő
   px(c, 62, 6, 116, 46, "#0a0d1f"); px(c, 64, 8, 112, 42, "#0e1330");
-  const m = PIACOK[falPiac % PIACOK.length], b = GY[m.k]?.bars;
+  const m = grafPiac(), b = GY[m.k]?.bars;
   if (b && b.length > 5) {
     const n = 36, sor = b.slice(-n).map(x => ({ ...x })), most = ar(m.k);
     if (most) { const u = sor.at(-1); u.c = most; u.h = Math.max(u.h, most); u.l = Math.min(u.l, most); }
@@ -514,12 +600,12 @@ function feliratok(k, t) {
   const c = fc;
   const font = s => `500 ${Math.round(s * k)}px "Pixelify Sans", monospace`;
   c.textBaseline = "middle"; c.textAlign = "center";
-  const m = PIACOK[falPiac % PIACOK.length], a = ar(m.k), g = GY[m.k];
+  const m = grafPiac(), a = ar(m.k), g = GY[m.k];
   c.font = font(4.2); c.fillStyle = "#c9d0ff"; c.textAlign = "left";
   c.fillText(`${m.nev} · ${g?.ido_kod || ""} · élő`, 66 * k, 12 * k);
   if (a) { c.textAlign = "right"; c.fillStyle = "#fff"; c.fillText(arF(m, a), 174 * k, 12 * k); }
   c.textAlign = "center"; c.font = font(3.6); c.fillStyle = "#9aa3c7";
-  c.fillText(fut ? `AZ ASZTAL DOLGOZIK · ${PIACOK.length} PIAC A FALON` : "AZ ASZTAL SZÜNETEL", 120 * k, 54.2 * k);
+  c.fillText(fut ? `AZ ASZTAL DOLGOZIK · ${PIACOK.length} PIACOT FIGYEL` : "AZ ASZTAL SZÜNETEL", 120 * k, 54.2 * k);
   // névtáblák
   for (const a2 of AGENSEK) {
     const h = HELY[a2.id];
@@ -567,7 +653,6 @@ AGENSEK.forEach(a => {
 
 // ---------- vezérlés ----------
 setInterval(() => { $("ora").textContent = new Date().toLocaleTimeString("hu-HU", { hour: "2-digit", minute: "2-digit" }); }, 1000);
-setInterval(() => falPiac++, 8000);
 setInterval(betolt, 60e3);
 // ---------- kör indítása most ----------
 try { localStorage.removeItem("asztal-ghkulcs"); localStorage.removeItem("asztal-szerver"); } catch {}   // a régi, GitHubos változat adatai
