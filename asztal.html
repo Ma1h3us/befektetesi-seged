@@ -94,6 +94,7 @@ td{padding:7px 6px 7px 0;border-top:1px solid var(--line)}
 td.sz,th.sz{text-align:right}
 .ures{color:var(--muted);font-size:14px;margin:4px 0}
 .lab{color:var(--muted);font-size:13px;margin-top:8px}
+.st{display:block;color:var(--muted);font-size:12px}
 .hasonl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px;font-size:13px;color:var(--muted)}
 .hasonl b{display:block;font:700 20px "Pixelify Sans";color:var(--ink);margin-top:2px}
 .hasonl .itelet{grid-column:1/-1;font-size:14px;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
@@ -147,8 +148,9 @@ td.sz,th.sz{text-align:right}
       <h2>Pozíciók <span id="poz-al">0 nyitott</span></h2>
       <div id="pozik"><p class="ures">Nincs nyitott pozíció.</p></div>
       <h2 style="margin-top:18px">Utolsó kötések</h2>
+      <div id="stratok"></div>
       <div id="kotesek"><p class="ures">Még nem zárt le kötést.</p></div>
-      <p class="lab">A szaggatott vonal azt mutatja, mennyit érne a 10 000 $, ha az induláskor BTC-t vettél volna és csak tartod. Szabályok (bátrabb tesztbeállítás): 1 órás gyertyák, kitörés a 20 gyertyás csúcs fölé, emelkedő trendben (50-es átlag fölött), csak long, tőkeáttétel nélkül. Kötésenként 2% kockázat, egy pozíció legfeljebb 25%, egyszerre legfeljebb 5 pozíció, napi 6% veszteségkorlát. A stop 2 ATR-rel lejjebb indul, és együtt húzódik felfelé. Díj és csúszás: 0,15% oldalanként. Ez játék és tanulás, nem befektetési tanács.</p>
+      <p class="lab">A szaggatott vonal azt mutatja, mennyit érne a 10 000 $, ha az induláskor BTC-t vettél volna és csak tartod. <b>Kitörés:</b> veszünk, ha az ár a 20 órás csúcs fölé megy, emelkedő trendben. A stop 2 ATR-rel lejjebb indul, és követi az árat. <b>Esésvétel:</b> veszünk, ha a piac túl nagyot esett (RSI 35 alatt volt), és az ár az előző óra csúcsa fölé fordult. A cél másfélszer akkora, mint a kockázat, és legfeljebb 24 óráig tartjuk. <b>Mindkettő:</b> 1 órás gyertyák, csak vétel, tőkeáttétel nélkül, kötésenként 2% kockázat, egy pozíció legfeljebb 25%, egyszerre legfeljebb 5 (ebből 3 esésvétel), napi 6% veszteségkorlát. Díj és csúszás: 0,15% oldalanként. Ez játék és tanulás, nem befektetési tanács.</p>
     </section>
   </div>
 </main>
@@ -226,6 +228,7 @@ function allapotJel(s, hiba) {
     : A.hibas && kor < 5 ? `Az utolsó kör (${ido(A.frissitve)}) hibába futott: ${A.utolsoKor.find(u => u.msg.startsWith("Hiba"))?.msg || "ismeretlen hiba"}. A következő percben újra próbálják.`
     : `Az utolsó kör ${ido(A.frissitve)}-kor volt, azóta nem jött új.`;
 }
+const STRAT = { kitores: "Kitörés", eses: "Esésvétel" }, stratNev = x => STRAT[x.strat || "kitores"];
 function mindent() { naploRajz(); elemzesRajz(); egyenlegRajz(); pozRajz(); szalagRajz(); megbRajz(); allapotJel(); }
 
 // ---------- jobb oldal ----------
@@ -274,7 +277,7 @@ function elemzesRajz() {
   $("el-k").className = e.igen ? "up" : "down";
   $("el-p").textContent = e.pont;
   $("el-m").textContent = e.piac.split("/")[0];
-  $("el-al").textContent = "utolsó jel";
+  $("el-al").textContent = e.strat ? stratNev(e).toLowerCase() : "utolsó jel";
 }
 function naploRajz() {
   if (!A.naplo.length) return;
@@ -285,14 +288,18 @@ function lancRajz() {
   $("lanc").innerHTML = AGENSEK.map(a => `<span class="${a.id === aktiv ? "akt" : ""}" style="${a.id === aktiv ? `border-color:${a.szin}` : ""}">${esc(a.nev)}</span>`).join("<span style='border:0;padding:3px 0'>›</span>");
 }
 function pozRajz() {
+  const S = A.strat || {};
+  $("stratok").innerHTML = Object.keys(S).length ? `<div class="hasonl" style="margin:0 0 12px;grid-template-columns:repeat(2,minmax(0,1fr))">${Object.keys(STRAT).map(k => {
+    const e = S[k] || { n: 0, nyert: 0, pnl: 0 };
+    return `<div>${esc(STRAT[k])}<b class="${e.pnl >= 0 ? "up" : "down"}">${esc((e.pnl >= 0 ? "+" : "") + usd(e.pnl))}</b>${e.n} lezárt kötés, ${e.nyert} nyertes</div>`; }).join("")}</div>` : "";
   $("poz-al").textContent = `${A.pozik.length} nyitott`;
-  $("pozik").innerHTML = A.pozik.length ? `<table><thead><tr><th>Piac</th><th class="sz">Belépő</th><th class="sz">Most</th><th class="sz">Stop</th><th class="sz">Eredmény</th></tr></thead><tbody>${
+  $("pozik").innerHTML = A.pozik.length ? `<table><thead><tr><th>Piac</th><th class="sz">Belépő</th><th class="sz">Most</th><th class="sz">Stop / cél</th><th class="sz">Eredmény</th></tr></thead><tbody>${
     A.pozik.map(p => { const m = PIACOK.find(x => x.k === p.k), most = ar(p.k) ?? p.be, e = p.db * (most - p.be);
-      return `<tr><td>${esc(m.nev)}</td><td class="sz">${esc(arF(m, p.be))}</td><td class="sz">${esc(arF(m, most))}</td><td class="sz">${esc(arF(m, p.stop))}</td><td class="sz ${e >= 0 ? "up" : "down"}">${esc((e >= 0 ? "+" : "") + usd(e))}</td></tr>`; }).join("")}</tbody></table>`
+      return `<tr><td>${esc(m.nev)}<small class="st">${esc(stratNev(p))}</small></td><td class="sz">${esc(arF(m, p.be))}</td><td class="sz">${esc(arF(m, most))}</td><td class="sz">${esc(arF(m, p.stop))}<small class="st">${p.cel ? esc(arF(m, p.cel)) : "követő stop"}</small></td><td class="sz ${e >= 0 ? "up" : "down"}">${esc((e >= 0 ? "+" : "") + usd(e))}</td></tr>`; }).join("")}</tbody></table>`
     : `<p class="ures">Nincs nyitott pozíció.</p>`;
   $("kotesek").innerHTML = A.kotesek.length ? `<table><thead><tr><th>Piac</th><th class="sz">Be</th><th class="sz">Ki</th><th class="sz">Eredmény</th></tr></thead><tbody>${
     A.kotesek.slice(0, 8).map(k => { const m = PIACOK.find(x => x.k === k.k);
-      return `<tr><td>${esc(k.nev)}</td><td class="sz">${esc(arF(m, k.be))}</td><td class="sz">${esc(arF(m, k.ki))}</td><td class="sz ${k.pnl >= 0 ? "up" : "down"}">${esc((k.pnl >= 0 ? "+" : "") + usd(k.pnl))}</td></tr>`; }).join("")}</tbody></table>`
+      return `<tr><td>${esc(k.nev)}<small class="st">${esc(stratNev(k))}${k.ok ? " · " + esc(k.ok) : ""}</small></td><td class="sz">${esc(arF(m, k.be))}</td><td class="sz">${esc(arF(m, k.ki))}</td><td class="sz ${k.pnl >= 0 ? "up" : "down"}">${esc((k.pnl >= 0 ? "+" : "") + usd(k.pnl))}</td></tr>`; }).join("")}</tbody></table>`
     : `<p class="ures">Még nem zárt le kötést.</p>`;
 }
 
@@ -306,7 +313,7 @@ function megbSzoveg(m) {
   if (!par) return null;
   if (m.tip === "ELADÁS") return `Revolut X · ${par} · ELADÁS: a teljes ${m.k} pozíció, piaci áron`;
   const k = keret(), eur = k * m.suly;
-  return `Revolut X · ${par} · VÉTEL: ${k ? szam(eur) + " €" : "a keret " + szam(m.suly * 100, 1) + "%-a"}, piaci áron · stop: ${szam(m.stop / eurUsd(), 2)} €`;
+  return `Revolut X · ${par} · VÉTEL: ${k ? szam(eur) + " €" : "a keret " + szam(m.suly * 100, 1) + "%-a"}, piaci áron · stop: ${szam(m.stop / eurUsd(), m.stop < 10 ? 4 : 2)} €${m.cel ? ` · cél: ${szam(m.cel / eurUsd(), m.cel < 10 ? 4 : 2)} €` : ""}`;
 }
 function megbRajz() {
   const uj = A.megb.filter(m => allap(m) === "új").length;
@@ -319,7 +326,7 @@ function megbRajz() {
     const sorok = !par ? [`Ez a piac (${m.k}) nem kereskedhető a Revolut X-en, csak papíron fut.`]
       : v ? [`Pár: <b>${esc(par)}</b>${m.k === "XAU" ? " (aranyhoz kötött token)" : ""}${["BTC", "ETH"].includes(m.k) ? "" : ". Ha nincs a Revolut X-en, hagyd ki."}`,
              k ? `Összeg: <b>${esc(szam(k * m.suly))} €</b> (a ${esc(szam(k))} €-s kereted ${esc(szam(m.suly * 100, 1))}%-a)` : `Összeg: a kereted <b>${esc(szam(m.suly * 100, 1))}%-a</b>. Add meg fent a keretet.`,
-             `Stop (TP/SL-nél állítsd be): <b>${esc(szam(m.stop / eurUsd()))} €</b>`]
+             `Stop (TP/SL-nél állítsd be): <b>${esc(szam(m.stop / eurUsd(), m.stop < 10 ? 4 : 2))} €</b>`, ...(m.cel ? [`Cél (TP/SL-nél állítsd be): <b>${esc(szam(m.cel / eurUsd(), m.cel < 10 ? 4 : 2))} €</b>`] : [])]
       : [`Pár: <b>${esc(par)}</b>`, `Add el a teljes ${esc(m.k)} pozíciót piaci áron, és töröld a hozzá tartozó stopot.`];
     return `<div class="megb ${allap(m) === "új" ? "uj" : ""}">
       <div class="fej2"><span class="tip ${v ? "v" : "e"}">${esc(m.tip)} · ${esc(m.k)}</span><span class="allapot">${esc(ido(m.t))} · ${esc(allap(m))}</span></div>
