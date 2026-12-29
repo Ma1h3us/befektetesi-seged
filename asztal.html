@@ -448,6 +448,12 @@ const jelLatszik = j => csapat === "mt" || j.ir > 0;   // Revolut X-en csak venn
 // ---------- jelzések ----------
 const JEL_VEGE = { cel: "elérte a célt", stop: "elérte a stopot", lejart: "lejárt" };
 const jelTet = j => { const k = keret() || 50, st = Math.abs(j.stop / j.be - 1); return Math.min(k * 0.25, k * 0.02 / st); };   // legfeljebb a keret negyede, és a stopnál legfeljebb a keret kb. 2%-a a veszteség
+// MetaTrader: ugyanez dollárban és lotban. Csak az aranynál tudjuk biztosan, mennyi egy lot (100 uncia); a kriptónál darabot írunk. A sw.js-ben ugyanez a számítás van.
+const MT_TOKE = 10000, MT_KOCK = 0.01, LOT = { XAU: 100 };
+const mtMeret = j => { const tav = Math.abs(j.be - j.stop), db = Math.min(MT_TOKE * MT_KOCK / tav, MT_TOKE * 0.5 / j.be), e = LOT[j.k];
+  if (!e) return { db, bukik: db * tav, nyer: db * Math.abs(j.cel - j.be) };
+  const lot = Math.floor(db / e * 100 + 1e-9) / 100; return { lot, db: lot * e, bukik: lot * e * tav, nyer: lot * e * Math.abs(j.cel - j.be) }; };   // mindig lefelé kerekít
+const dbSz = x => szam(x, Math.min(6, Math.max(0, 2 - Math.floor(Math.log10(x)))));
 const nap2 = t => new Date(t).toLocaleDateString("hu-HU", { month: "short", day: "numeric" }) + " " + ido(t);
 const RESZEK = [["tech", "Grafikon", "25%"], ["ceg", "Cég pénzügyei", "25%"], ["hir", "Hírek", "20%"], ["kock", "Kockázat", "15%"], ["tezis", "Összkép", "15%"]];
 const pontSzin = p => p >= 70 ? "up" : p < 50 ? "down" : "", rangsor = () => Object.values(A.lista || {}).sort((a, b) => b.pont - a.pont);
@@ -466,14 +472,19 @@ function jelRajz() {
   if (!J) { $("jelek").innerHTML = `<p class="ures">A csapat most tölti le a napi árakat, pár perc és indul.</p>`; return; }
   const elo = J.elo.filter(jelLatszik), mt = csapat === "mt";
   $("jel-al").textContent = elo.length ? `${elo.length} él` : "figyelnek";
+  $("keret2").parentElement.style.display = mt ? "none" : "";
   $("jelek").innerHTML = !elo.length ? `<p class="ures">${J.elo.length ? "Most nincs vételi belépő. Esésre van jelzés, azt a MetaTrader csapatnál látod." : "Most nincs belépő. 11 piacot néznek percenként, és szólnak, ha találnak egyet."}</p>` : elo.map(j => {
     const m = PIACOK.find(x => x.k === j.k), p = ar(j.k) ?? j.be, tet = jelTet(j), most = j.ir * (p / j.be - 1), d = 0.003;
     const nyer = tet * (Math.abs(j.cel / j.be - 1) - d), veszt = tet * (Math.abs(j.stop / j.be - 1) + d), keso = (p - j.kesobb) * j.ir > 0, regi = Date.now() - j.t > (j.gyors ? 144e5 : 864e5);
+    const M = mt ? mtMeret(j) : null, kicsi = M?.lot === 0;
+    const tetSor = !M ? `<dt>Tét</dt><dd>${esc(szam(tet))} €</dd>` : `<dt>Méret</dt><dd>${kicsi ? "0,01 lot is túl nagy" : M.lot ? `${esc(szam(M.lot))} lot` : `${esc(dbSz(M.db))} ${esc(j.k)}`}</dd>`;
+    const pSor = !M ? `<dt>Ha bejön</dt><dd class="up">+${esc(szam(nyer))} €</dd><dt>Ha nem</dt><dd class="down">−${esc(szam(veszt))} €</dd>`
+      : kicsi ? "" : `<dt>Ha bejön</dt><dd class="up">+${esc(szam(M.nyer))} $</dd><dt>Ha nem</dt><dd class="down">−${esc(szam(M.bukik))} $</dd>`;
     return `<div class="megb ${!keso && !regi ? "uj" : ""}"><div class="fej2"><span class="tip ${j.ir > 0 ? "v" : "e"}">${j.ir > 0 ? "VÉTEL" : "ELADÁS"} · ${esc(m.nev)}</span><span class="allapot">${j.gyors ? "gyors" : "nagy"} · ${esc(nap2(j.t))}</span></div>
       ${j.ir < 0 ? `<p style="margin:4px 0 0;font-size:14px" class="muted">Esésre megy, csak MetaTraderen lehet, Revolut X-en nem.</p>` : ""}
-      <dl class="jelsor"><dt>Tét</dt><dd>${esc(szam(tet))} €</dd><dt>Belépő</dt><dd>${esc(arF(m, j.be))}</dd><dt>Stop</dt><dd>${esc(arF(m, j.stop))} (${esc(szaz(j.stop / j.be - 1))})</dd><dt>Cél</dt><dd>${esc(arF(m, j.cel))} (${esc(szaz(j.cel / j.be - 1))})</dd>
-      <dt>Ha bejön</dt><dd class="up">+${esc(szam(nyer))} €</dd><dt>Ha nem</dt><dd class="down">−${esc(szam(veszt))} €</dd><dt>Most</dt><dd class="${most >= 0 ? "up" : "down"}">${esc(arF(m, p))} (${esc(szaz(most))})</dd></dl>
-      <p style="margin:10px 0 0;font-size:14px">${keso || regi ? "Erről már lekéstél, ne szállj be utólag." : `Még beszállhatsz, amíg az ár ${esc(arF(m, j.kesobb))} ${j.ir > 0 ? "alatt" : "felett"} van.`}</p></div>`;
+      <dl class="jelsor">${tetSor}<dt>Belépő</dt><dd>${esc(arF(m, j.be))}</dd><dt>Stop</dt><dd>${esc(arF(m, j.stop))} (${esc(szaz(j.stop / j.be - 1))})</dd><dt>Cél</dt><dd>${esc(arF(m, j.cel))} (${esc(szaz(j.cel / j.be - 1))})</dd>
+      ${pSor}<dt>Most</dt><dd class="${most >= 0 ? "up" : "down"}">${esc(arF(m, p))} (${esc(szaz(most))})</dd></dl>
+      <p style="margin:10px 0 0;font-size:14px">${kicsi ? "1% kockázatba nem fér bele, hagyd ki." : keso || regi ? "Erről már lekéstél, ne szállj be utólag." : `Még beszállhatsz, amíg az ár ${esc(arF(m, j.kesobb))} ${j.ir > 0 ? "alatt" : "felett"} van.`}</p></div>`;
   }).join("");
   const f = x => `${Math.round(100 * x.jo / (x.db || 1))}%`, T4 = A.jelteszt4, gy = J.gy || { n: 0 };
   const sor = (nev, x) => `<p style="font-size:14px;margin:6px 0 0"><b>${nev}, élőben:</b> ${x.n ? `${x.n} lezárt, ${x.jo} jött be, átlag ${esc(szaz(x.ossz / x.n))}` : "még nincs lezárt jelzés"}.</p>`;
@@ -482,7 +493,8 @@ function jelRajz() {
   $("jel-mult").innerHTML = `<div style="margin-top:12px">${mt ? sor("Gyors", gy) + sor("Nagy", J) : sor("Vételek", J.rx || { n: 0 })}</div>` + J.vege.filter(jelLatszik).slice(0, 6).map(j => `<p style="margin:4px 0 0;font-size:14px" class="muted">${esc(nap2(j.tv))} · ${j.gyors ? "gyors" : "nagy"} ${j.ir > 0 ? "vétel" : "eladás"} ${esc(j.k)}: ${JEL_VEGE[j.ok]}, <b class="${j.e >= 0 ? "up" : "down"}">${esc(szaz(j.e))}</b></p>`).join("")
     + (T4 ? `<p class="lab"><b>Gyors</b> (4 órás grafikon: a trend egy megpihenés után továbbindul) a múltban: ${mult(T4)}</p>` : "")
     + (T ? `<p class="lab"><b>Nagy</b> (az ár áttöri a 20 napos csúcsát vagy mélypontját) a múltban: ${mult(T)} A múltból nem következik, hogy ezután is így lesz.</p>` : "")
-    + `<p class="lab">A tét a kereted legfeljebb negyede, és a stopnál kb. a kereted 2%-át veszítheted. Egyszerre legfeljebb 3 jelzésbe szállj be. Az árak dollárban vannak, a brókerednél kicsit eltérhetnek. Az oldal nem köt helyetted.</p>`;
+    + (mt ? `<p class="lab">A méret ${szam(MT_TOKE, 0)} $ tőkével és ${szam(MT_KOCK * 100, 0)}% kockázattal van számolva, spread és swap nélkül. Aranynál 1 lot 100 uncia. Kriptónál darabot látsz: nézd meg a MetaTraderben, mennyi egy lot. Az arany ára itt a PAXG tokené, a brókerednél eltérhet. Ha máshol lépsz be, mint a kártyán, az arany lotja: ${szam(MT_TOKE * MT_KOCK, 0)} osztva a stop távolságának százszorosával, lefelé kerekítve. Az oldal nem köt helyetted.</p>`
+      : `<p class="lab">A tét a kereted legfeljebb negyede, és a stopnál kb. a kereted 2%-át veszítheted. Egyszerre legfeljebb 3 jelzésbe szállj be. Az árak dollárban vannak, a brókerednél kicsit eltérhetnek. Az oldal nem köt helyetted.</p>`);
 }
 // Az értesítés szövegét a sw.js rakja össze, neki itt hagyjuk a keretet.
 const keretSw = () => { try { caches.open("beall").then(c => c.put("/keret", new Response(String(keret() || 50)))).catch(() => {}); } catch {} };
