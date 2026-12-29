@@ -500,25 +500,17 @@ function kiserletFut(b, jelek, cel, maxGy) {
 // Évekre visszamenő 4 órás gyertyák a Binance nyilvános adattárából.
 async function kiserlet() {
   const PER = 8, adat = {}, ossz = { ar: {} };
-  for (const k of ["BTC", "ETH", "SOL", "XRP", "LTC"]) {
-    let b = [], veg = Date.now();
-    if (ossz.forras !== "coinbase") try { await json(`https://data-api.binance.vision/api/v3/klines?symbol=${k}USDT&interval=4h&limit=1`); ossz.forras = "binance"; }
-    catch (e) { ossz.forras = "coinbase"; ossz.miert = String(e.message); }
-    if (ossz.forras === "coinbase") {
-      for (let q = 0; q < PER; q++) {
-        const j = await json(`https://api.exchange.coinbase.com/products/${k}-USD/candles?granularity=21600&start=${new Date(veg - 300 * 21600e3).toISOString()}&end=${new Date(veg).toISOString()}`);
-        b = [...j.map(r => ({ t: r[0] * 1000, l: +r[1], h: +r[2], o: +r[3], c: +r[4] })).reverse(), ...b]; veg = veg - 301 * 21600e3; await varj(150);
-      }
-      adat[k] = b.slice(0, -1); continue;
-    }
+  const lassan = async url => { for (let q = 0; ; q++) { await varj(1200); try { return await json(url); } catch (e) { if (q >= 2) throw new Error("coinbase " + e.message); await varj(6000); } } };
+  for (const k of ["BTC", "ETH", "SOL", "XRP", "LTC"]) {   // 6 órás gyertyák, kb. 20 hónap
+    let b = [], veg = Math.floor(Date.now() / 21600e3) * 21600e3;
     for (let q = 0; q < PER; q++) {
-      const j = await json(`https://data-api.binance.vision/api/v3/klines?symbol=${k}USDT&interval=4h&limit=1000&endTime=${veg}`);
-      if (!j.length) break;
-      b = [...j.map(r => ({ t: r[0], o: +r[1], h: +r[2], l: +r[3], c: +r[4] })), ...b]; veg = j[0][0] - 1;
+      const j = await lassan(`https://api.exchange.coinbase.com/products/${k}-USD/candles?granularity=21600&start=${new Date(veg - 299 * 21600e3).toISOString()}&end=${new Date(veg).toISOString()}`);
+      b = [...j.map(r => ({ t: r[0] * 1000, l: +r[1], h: +r[2], o: +r[3], c: +r[4] })).reverse(), ...b]; veg -= 300 * 21600e3;
     }
-    adat[k] = b.slice(0, -1);
+    adat[k] = b.filter((x, i) => !i || x.t > b[i - 1].t).slice(0, -1);
   }
-  const ev = t => new Date(t).getUTCFullYear(), evek = [...new Set(adat.BTC.slice(210).map(x => ev(x.t)))];
+  ossz.db = adat.BTC.length; ossz.tol = new Date(adat.BTC[210].t).toISOString().slice(0, 10);
+  const ev = t => { const d = new Date(t); return d.getUTCFullYear() + "/" + (Math.floor(d.getUTCMonth() / 3) + 1); }, evek = [...new Set(adat.BTC.slice(210).map(x => ev(x.t)))];
   for (const e of evek) { const x = adat.BTC.filter(y => ev(y.t) === e); ossz.ar[e] = +(x.at(-1).c / x[0].o - 1).toFixed(2); }
   const at = a => a.length ? +(a.reduce((s, x) => s + x[1], 0) / a.length).toFixed(2) : null;
   for (const irany of ["fel", "le"]) for (const nev of ["kitores", "eses", "huzas", "vak"]) {
@@ -580,7 +572,7 @@ export class Asztal {
       }
       return Response.json(v);
     }
-    if (ut === "/kiserlet") { this.kis = this.kis || kiserlet(); try { return Response.json(await this.kis); } catch (e) { this.kis = null; return Response.json({ hiba: String(e?.message || e) }); } }
+    if (ut === "/kiserlet") { this.kis = this.kis || kiserlet(); const kesz = await Promise.race([this.kis.catch(() => 1), varj(20000)]); if (!kesz) return Response.json({ folyamatban: true }); try { return Response.json(await this.kis); } catch (e) { this.kis = null; return Response.json({ hiba: String(e?.message || e) }); } }
     const A = await this.tar.get("allapot");
     return A ? Response.json(A) : Response.json({ uzenet: "Az első kör még nem futott le." }, { status: 404 });
   }
