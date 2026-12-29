@@ -50,9 +50,9 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-off
 .hir p strong{color:var(--ink)}
 </style>
 <header class="fej">
-  <div class="cim"><img class="logo" src="asztal-192.png" alt="" width="40" height="40"><div><h1>AI kereskedőasztal</h1><small>2 csapat · 16 ügynök · papírpénz</small></div></div>
+  <div class="cim"><img class="logo" src="asztal-192.png" alt="" width="40" height="40"><div><h1>AI kereskedőasztal</h1><small>3 csapat · 24 ügynök · papírpénz</small></div></div>
   <nav class="fulek" aria-label="Nézet"><button type="button" data-ful="" aria-pressed="true">Asztal</button><button type="button" data-ful="kijelzo" aria-pressed="false">Kijelző</button></nav>
-  <nav class="fulek csapatok" aria-label="Csapat"><button type="button" data-csapat="rx">Revolut X</button><button type="button" data-csapat="mt">MetaTrader</button></nav>
+  <nav class="fulek csapatok" aria-label="Csapat"><button type="button" data-csapat="rx">Revolut X</button><button type="button" data-csapat="mt">MetaTrader</button><button type="button" data-csapat="rv">Részvény</button></nav>
   <div class="jobb">
     <div class="ora" id="ora">--:--</div>
     <button type="button" id="teljes" hidden>Teljes képernyő</button>
@@ -143,8 +143,20 @@ td.sz,th.sz{text-align:right}
 .fulek button[aria-pressed=true]{background:var(--ink);color:#0a0e1f}
 .csakkij{display:none}
 .mt{--accent:#38bdf8}
+.rv{--accent:#3ddc97}
+.rv #megb-kartya,.rv #prop-kartya,.rv .jelfej,.rv #ert-szoveg{display:none}
+.rsz{border-bottom:1px solid var(--line)}
+.rsz summary{display:grid;grid-template-columns:minmax(0,1fr) auto 3.2em;gap:10px;align-items:center;min-height:46px;cursor:pointer;list-style:none}
+.rsz summary::-webkit-details-marker{display:none}
+.rsz summary small{display:block;color:var(--muted);font-size:13px}
+.rsz summary>b{font-size:20px;text-align:right;font-variant-numeric:tabular-nums}
+.rsz summary>span:nth-child(2){font-size:14px;font-weight:600}
+.rsz .bent{padding:0 0 12px;display:grid;gap:8px}
+.rsz .bent div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;font-size:14px}
+.rsz .bent small{grid-column:1/-1;color:var(--muted);font-size:13px}
+.rsz .bent .psav{display:block;margin:4px 0}
 .mt #megb-kartya{display:none}
-@media(max-width:480px){.mt #pozik tr>:nth-child(2){display:none}.mt #pozik td{white-space:nowrap}}
+@media(max-width:480px){.csapatok{width:100%}.csapatok button{flex:1 1 0;min-width:0;padding-inline:2px}.mt #pozik tr>:nth-child(2){display:none}.mt #pozik td{white-space:nowrap}}
 /* Kijelző fül */
 .kij .hir,.kij .szalag,.kij #jel-kartya,.kij .elemzes,.kij #proba-kartya,.kij #prop-kartya,.kij #megb-kartya,.kij #chipek,.kij .itelet,.kij #lanc,.kij #korgomb,.kij .fej a,.kij .fej small,.kij #poz-kartya>.lab,.kij #stratok,.kij #poz-kartya .uk,.kij #kotesek{display:none!important}
 .kij .csakkij{display:block}
@@ -199,12 +211,12 @@ td.sz,th.sz{text-align:right}
   .kij .lab{font-size:.9em;margin:.4em 0 0}
   .kij td,.kij .st{white-space:nowrap}
   .kij #pozik tr>:nth-child(2){display:none}
-  .mt.kij #pozik .st,.mt.kij #k-jelek .st{display:none}
+  .mt.kij #pozik .st,.rv.kij #pozik .st,.mt.kij #k-jelek .st{display:none}
   .kij #eg-valt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
 @media (min-width:1000px) and (min-height:900px) and (orientation:landscape){
   .kij #eg-kartya{grid-row:1/8}.kij #poz-kartya{grid-row:8/14}.kij #k-jel{grid-row:14/21}.kij #k-kot{display:flex;grid-area:21/3/25/4}.kij #k-kotesek tr:nth-child(3){display:none}
-  .mt.kij #poz-kartya{grid-row:8/15}.mt.kij #k-jel{grid-row:15/21}
+  .mt.kij #poz-kartya,.rv.kij #poz-kartya{grid-row:8/15}.mt.kij #k-jel,.rv.kij #k-jel{grid-row:15/21}
 }
 </style>
 <main>
@@ -213,7 +225,7 @@ td.sz,th.sz{text-align:right}
     <canvas id="iroda" width="960" height="800"></canvas>
   </section>
   <section class="kartya" id="jel-kartya">
-    <h2>Jelzések <span id="jel-al">figyelnek</span></h2>
+    <h2><b id="jel-cim" style="font:inherit">Jelzések</b> <span id="jel-al">figyelnek</span></h2>
     <div class="jelfej"><div class="keret"><label for="keret2">Keretem (€)</label><input id="keret2" inputmode="decimal" autocomplete="off" placeholder="50"></div>
     <button type="button" id="ert">Értesítést kérek</button></div>
     <p class="lab" id="ert-szoveg" role="status" hidden></p>
@@ -248,8 +260,8 @@ td.sz,th.sz{text-align:right}
       </section>
     </div>
     <section class="kartya csakkij" id="k-agent"><h2>Ügynökök <span id="k-agent-al"></span></h2><div id="k-agentek"></div></section>
-    <section class="kartya csakkij" id="k-piac"><h2>Piacok <span>mai változás, 2 napos vonal</span></h2><div id="k-piacok"></div></section>
-    <section class="kartya csakkij" id="k-jel"><h2>Jelzések <span id="k-jel-al"></span></h2><div id="k-jelek"></div></section>
+    <section class="kartya csakkij" id="k-piac"><h2>Piacok <span id="k-piac-al">mai változás, 2 napos vonal</span></h2><div id="k-piacok"></div></section>
+    <section class="kartya csakkij" id="k-jel"><h2><b id="k-jel-cim" style="font:inherit">Jelzések</b> <span id="k-jel-al"></span></h2><div id="k-jelek"></div></section>
     <section class="kartya csakkij" id="k-kot"><h2>Utolsó kötések <span id="k-kot-al"></span></h2><div id="k-kotesek"></div></section>
     <section class="kartya" id="proba-kartya">
       <h2>Mehet-e élesbe? <span id="proba-al">próbaidő</span></h2>
@@ -279,10 +291,13 @@ td.sz,th.sz{text-align:right}
 <script>
 {
 // ---------- beállítások ----------
-const PIACOK = [
+const KRIPTO = [
   { k: "BTC", nev: "BTC/USD" }, { k: "ETH", nev: "ETH/USD" }, { k: "SOL", nev: "SOL/USD" }, { k: "XRP", nev: "XRP/USD" },
   { k: "ADA", nev: "ADA/USD" }, { k: "DOGE", nev: "DOGE/USD" }, { k: "AVAX", nev: "AVAX/USD" }, { k: "LINK", nev: "LINK/USD" },
   { k: "DOT", nev: "DOT/USD" }, { k: "LTC", nev: "LTC/USD" }, { k: "XAU", nev: "Arany/USD" }, { k: "EUR", nev: "EUR/USD", fx: true }];
+const RESZVENY = [["AAPL", "Apple"], ["MSFT", "Microsoft"], ["NVDA", "Nvidia"], ["AMZN", "Amazon"], ["GOOGL", "Alphabet"], ["META", "Meta"], ["TSLA", "Tesla"], ["AVGO", "Broadcom"], ["AMD", "AMD"], ["NFLX", "Netflix"],
+  ["JPM", "JPMorgan"], ["V", "Visa"], ["LLY", "Eli Lilly"], ["UNH", "UnitedHealth"], ["XOM", "ExxonMobil"], ["COST", "Costco"], ["WMT", "Walmart"], ["KO", "Coca-Cola"], ["CAT", "Caterpillar"], ["SPY", "S&P 500"]].map(([k, nev]) => ({ k, nev }));
+let PIACOK = KRIPTO;   // a kiválasztott csapat piacai
 const AGENSEK = [
   { id: "gyujto", nev: "Gyűjtő",     tag: "GYŰJTŐ",  szin: "#a78bfa", acc: "antenna" },
   { id: "hir",    nev: "Hírmondó",   tag: "HÍR",     szin: "#34d399", acc: "headset" },
@@ -304,14 +319,26 @@ const MT_AG = [
   { id: "kock",   nev: "Fékező",   tag: "FÉKEZŐ",   szin: "#f97316", acc: "headset" },
   { id: "vegre",  nev: "Gyorskéz", tag: "GYORSKÉZ", szin: "#60a5fa", acc: "cap2" },
   { id: "fonok",  nev: "Kapitány", tag: "KAPITÁNY", szin: "#e2e8f0", acc: "crown" }];
+const RV_AG = [
+  { id: "gyujto", nev: "Tallózó",    tag: "TALLÓZÓ",  szin: "#3ddc97", acc: "headset" },
+  { id: "hir",    nev: "Újságos",    tag: "ÚJSÁGOS",  szin: "#f472b6", acc: "cap2" },
+  { id: "szken",  nev: "Grafikos",   tag: "GRAFIKOS", szin: "#38bdf8", acc: "glasses" },
+  { id: "kotek",  nev: "Könyvelő",   tag: "KÖNYVELŐ", szin: "#fb923c", acc: "visor" },
+  { id: "meret",  nev: "Bíró",       tag: "BÍRÓ",     szin: "#a78bfa", acc: "antenna" },
+  { id: "kock",   nev: "Aggódó",     tag: "AGGÓDÓ",   szin: "#f87171", acc: "helmet" },
+  { id: "vegre",  nev: "Bevásárló",  tag: "BEVÁSÁRLÓ",szin: "#facc15", acc: "cap" },
+  { id: "fonok",  nev: "Igazgató",   tag: "IGAZGATÓ", szin: "#e2e8f0", acc: "crown" }];
 const CSAPAT = {
+  rv: { ag: RV_AG, strat: { pont: "Pontszám" }, sz: { fal: "#12332a", csik: "#164034", acc: "#3ddc97", acc2: "#1c5a42", p1: "#24473c", p2: "#204036" },
+    be: `<strong>Részvény csapat:</strong> 19 nagy amerikai részvényt pontoznak naponta 0 és 100 között, és a legjobbakat veszik meg. Külön <strong>10 000 $ virtuális pénzzel</strong>, Lightyear-díjakkal. Valódi pénz nem mozog.`,
+    leiras: `A szaggatott vonal azt mutatja, mennyit érne a 10 000 $, ha az első nyitva tartás elején az S&P 500 ETF-jét (SPY) vetted volna meg és csak tartod. <b>Vétel:</b> 70 ponttól, a legmagasabb pontszámúval kezdve, egyszerre legfeljebb 5 részvény, egyenként a számla 18%-a. <b>Eladás:</b> ha a pontszám 50 alá esik, vagy az ár eléri a követő stopot (2,5 napi ATR a csúcs alatt). Csak az amerikai tőzsde nyitva tartása alatt köt, nálunk általában 15:30 és 22:00 között. Díj: 0,1%, legfeljebb 1 $ megbízásonként, plusz 0,05% csúszás. A devizaváltás díja és az osztalék nincs benne. Az árak pár percet késhetnek. Ez játék és tanulás, nem befektetési tanács.` },
   rx: { ag: RX_AG, strat: { kitores: "Kitörés", eses: "Esésvétel" }, sz: { fal: "#1a2150", csik: "#1e2659", acc: "#ff3d8b", acc2: "#6b1d48", p1: "#2b2f6b", p2: "#272b63" },
     be: `<strong>Revolut X csapat:</strong> csak vesznek, tőkeáttétel nélkül, ahogy a Revolut X-en is lehet. 12 piacot figyelnek percenként, <strong>10 000 $ virtuális pénzzel</strong>. Valódi pénz nem mozog.`,
     leiras: `A szaggatott vonal azt mutatja, mennyit érne a 10 000 $, ha az induláskor BTC-t vettél volna és csak tartod. <b>Kitörés:</b> veszünk, ha az ár a 20 órás csúcs fölé megy, emelkedő trendben. A stop 2 ATR-rel lejjebb indul, és követi az árat. <b>Esésvétel:</b> veszünk, ha a piac túl nagyot esett (RSI 35 alatt volt), és az ár az előző óra csúcsa fölé fordult. A cél másfélszer akkora, mint a kockázat, és legfeljebb 24 óráig tartjuk. <b>Mindkettő:</b> 1 órás gyertyák, csak vétel, tőkeáttétel nélkül, kötésenként 2% kockázat, egy pozíció legfeljebb 25%, egyszerre legfeljebb 3, a maradék kb. 25% tartalék. <b>Csere:</b> ha mind a 3 hely tele van, és erős új jel jön, eladjuk a leggyengébb pozíciót, ha már legalább 2 órája egy helyben áll; óránként legfeljebb egyet, naponta legfeljebb 4-et. További korlát: napi 6% veszteségkorlát. Díj és csúszás: 0,15% oldalanként. Az asztal valójában tőkeáttétel nélkül fut. Ez játék és tanulás, nem befektetési tanács.` },
   mt: { ag: MT_AG, strat: { gyors: "Gyors", nagy: "Nagy" }, sz: { fal: "#0f2f3a", csik: "#123845", acc: "#38bdf8", acc2: "#1b4a63", p1: "#1f4450", p2: "#1c3e49" },
     be: `<strong>MetaTrader csapat:</strong> vételre és esésre is kötnek, a Jelzések alapján. 11 piacot figyelnek percenként, külön <strong>10 000 $ virtuális pénzzel</strong>. Valódi pénz nem mozog.`,
     leiras: `A szaggatott vonal azt mutatja, mennyit érne a 10 000 $, ha az induláskor BTC-t vettél volna és csak tartod. A csapat minden jelzést megköt, ha a Fékező engedi. <b>Gyors:</b> 4 órás grafikonon a trend egy megpihenés után továbbindul. <b>Nagy:</b> az ár áttöri a 20 napos csúcsát vagy mélypontját. Egy bukás kb. a számla 1%-át viheti, egyszerre legfeljebb 6 pozíció, a számla legfeljebb 80%-a lehet lekötve, napi 5% veszteségkorlát. Tőkeáttétel az uniós szabály szerint: kriptónál legfeljebb 2-szeres, aranynál 20-szoros. Díj és csúszás: 0,15% oldalanként. A kamatot napi 0,05%-nak vettük, a brókered ennél drágább is lehet. Ez játék és tanulás, nem befektetési tanács.` } };
-let csapat = "rx"; try { if (localStorage.getItem("asztal-csapat") === "mt") csapat = "mt"; } catch {}
+let csapat = "rx"; try { const c = localStorage.getItem("asztal-csapat"); if (CSAPAT[c]) csapat = c; } catch {}
 const KEZDO = 10000;
 const SZERVER = "https://befektetesi-seged.magyarmaate.workers.dev";
 const $ = id => document.getElementById(id);
@@ -328,7 +355,8 @@ const tarol = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 // Az ügynökök a Cloudflare-en dolgoznak (worker.js); ez az oldal csak megjeleníti az állapotukat.
 const URES = { keszpenz: KEZDO, pozik: [], kotesek: [], naplo: [], gorbe: [], elemzes: null, megb: [], indulas: Date.now(), arak: {}, fal: {}, utolsoKor: [], kor: 0 };
 let N = tolt("asztal-cf10k", null) || URES;   // a szerver teljes állapota, A pedig a kiválasztott csapaté
-const nezet = () => csapat === "rx" ? N : { ...N, ...(N.mt || { ...URES, strat: {}, bench: null }), megb: [] };
+const alapPiac = () => csapat === "rv" ? "SPY" : "BTC", alapNev = () => csapat === "rv" ? "S&P 500" : "BTC", probaNap = () => csapat === "rv" ? 90 : 28, probaDb = () => csapat === "rv" ? 20 : 50;
+const nezet = () => csapat === "rx" ? N : csapat === "rv" ? { ...N, ...(N.rv || { ...URES, strat: {}, bench: null }), jelz: null, megb: [] } : { ...N, ...(N.mt || { ...URES, strat: {}, bench: null }), megb: [] };
 let A = nezet();
 let ARAK = A.arak || {}, GY = {};
 let fut = false, aktiv = null, buborek = "", jatszik = false, utolsoLatott = A.kor || 0;
@@ -387,7 +415,19 @@ const jelLatszik = j => csapat === "mt" || j.ir > 0;   // Revolut X-en csak venn
 const JEL_VEGE = { cel: "elérte a célt", stop: "elérte a stopot", lejart: "lejárt" };
 const jelTet = j => { const k = keret() || 50, st = Math.abs(j.stop / j.be - 1); return Math.min(k * 0.25, k * 0.02 / st); };   // legfeljebb a keret negyede, és a stopnál legfeljebb a keret kb. 2%-a a veszteség
 const nap2 = t => new Date(t).toLocaleDateString("hu-HU", { month: "short", day: "numeric" }) + " " + ido(t);
+const RESZEK = [["tech", "Grafikon", "25%"], ["ceg", "Cég pénzügyei", "25%"], ["hir", "Hírek", "20%"], ["kock", "Kockázat", "15%"], ["tezis", "Összkép", "15%"]];
+const pontSzin = p => p >= 70 ? "up" : p < 50 ? "down" : "", rangsor = () => Object.values(A.lista || {}).sort((a, b) => b.pont - a.pont);
+function rangRajz() {
+  const L = rangsor(), nyitott = new Set([...document.querySelectorAll("#jelek details[open]")].map(d => d.dataset.k)), kesz = L.length;
+  $("jel-al").textContent = kesz < RESZVENY.length - 1 ? `${kesz} / ${RESZVENY.length - 1} kész` : `${L.filter(x => x.pont >= 70).length} vétel`;
+  $("jelek").innerHTML = !kesz ? `<p class="ures">Az ügynökök most kezdik az elemzést, percenként egy részvény készül el.</p>` : L.map(x => `<details class="rsz" data-k="${esc(x.k)}" ${nyitott.has(x.k) ? "open" : ""}><summary><span><b>${esc(x.nev)}</b><small>${esc(x.k)}${A.pozik.some(p => p.k === x.k) ? " · nálunk van" : ""}</small></span><span class="${pontSzin(x.pont)}">${esc(x.itelet)}</span><b class="${pontSzin(x.pont)}">${x.pont}</b></summary><div class="bent">${
+    RESZEK.map(([n, nev, w]) => `<div><span>${nev} <span class="muted">(súlya ${w})</span></span><b>${x.r[n].p}</b><div class="psav" style="grid-column:1/-1"><i style="width:${x.r[n].p}%;background:var(--accent)"></i></div><small>${esc(x.r[n].m)}</small></div>`).join("")}<small>Elemezve: ${esc(nap2(x.t))}</small></div></details>`).join("");
+  $("jel-mult").innerHTML = `<p class="lab">Koppints egy részvényre, és látod, miből jött ki a pontszáma. Az árak és a cégadatok letöltött számok, a hírek címeit AI pontozza, az tévedhet. A pontozás a múltban nincs kipróbálva, ezért még nem tudjuk, ér-e valamit: ezt méri ez a próba.</p>`;
+}
 function jelRajz() {
+  $("k-piac-al").textContent = `mai változás, 2 ${csapat === "rv" ? "hónapos" : "napos"} vonal`;
+  $("jel-cim").textContent = $("k-jel-cim").textContent = csapat === "rv" ? "Pontszámok" : "Jelzések";
+  if (csapat === "rv") return rangRajz();
   const J = A.jelz, T = A.jelteszt;
   if (!J) { $("jelek").innerHTML = `<p class="ures">A csapat most tölti le a napi árakat, pár perc és indul.</p>`; return; }
   const elo = J.elo.filter(jelLatszik), mt = csapat === "mt";
@@ -450,16 +490,16 @@ function egyenlegRajz() {
   const eg = egyenleg(), v = eg / KEZDO - 1;
   $("egyenleg").textContent = usd(eg);
   $("eg-valt").innerHTML = `<span class="${v >= 0 ? "up" : "down"}">${esc(szaz(v))}</span> az induló ${szam(KEZDO, 0)} $-hoz képest · ${csapat === "mt" ? `fedezetben ${esc(usd(A.fedezet || 0))}` : `készpénz ${esc(usd(A.keszpenz))}`}`;
-  const tart = A.bench && ar("BTC") ? ar("BTC") / A.bench.btc - 1 : null, nap = Math.max(0, (Date.now() - A.indulas) / 864e5);
+  const tart = A.bench && ar(alapPiac()) ? ar(alapPiac()) / A.bench.btc - 1 : null, PN = probaNap(), AN = alapNev(), nap = Math.max(0, (Date.now() - A.indulas) / 864e5);
   const kul = tart == null ? null : (v - tart);
   $("hasonl").innerHTML = `<div>Asztal<b class="${v >= 0 ? "up" : "down"}">${esc(szaz(v))}</b></div>
-    <div>Csak BTC tartása<b class="${(tart ?? 0) >= 0 ? "up" : "down"}">${tart == null ? "–" : esc(szaz(tart))}</b></div>
+    <div>Csak ${esc(AN)} tartása<b class="${(tart ?? 0) >= 0 ? "up" : "down"}">${tart == null ? "–" : esc(szaz(tart))}</b></div>
     <div>Futás óta<b>${esc(szam(nap, nap < 10 ? 1 : 0))} nap</b></div>
-    <div class="itelet">${tart == null ? "Az összehasonlítás az első teljes körrel indul."
-      : nap < 28 ? `Még korai ítélni: legalább 4 hét kell. Most az asztal ${kul >= 0 ? "jobban" : "rosszabbul"} áll ${esc(szam(Math.abs(kul) * 100))} százalékponttal.`
-      : kul > 0 ? `${esc(szam(nap, 0))} nap után az asztal ${esc(szam(kul * 100))} százalékponttal veri a sima BTC-tartást. Hogy ez elég-e, a „Mehet-e élesbe?” kártyán látod.`
+    <div class="itelet">${tart == null ? (csapat === "rv" ? "Az összehasonlítás a következő tőzsdenyitáskor indul." : "Az összehasonlítás az első teljes körrel indul.")
+      : nap < PN ? `Még korai ítélni: legalább ${PN / 7 | 0} hét kell. Most az asztal ${kul >= 0 ? "jobban" : "rosszabbul"} áll ${esc(szam(Math.abs(kul) * 100))} százalékponttal.`
+      : kul > 0 ? `${esc(szam(nap, 0))} nap után az asztal ${esc(szam(kul * 100))} százalékponttal veri a sima ${esc(AN)}-tartást. Hogy ez elég-e, a „Mehet-e élesbe?” kártyán látod.`
       : `${esc(szam(nap, 0))} nap után a sima tartás ${esc(szam(-kul * 100))} százalékponttal jobb. Valódi pénzt erre a stratégiára nem érdemes tenni.`}</div>
-    <div class="jel" style="grid-column:1/-1"><span><i></i>asztal</span><span><i class="t"></i>BTC tartása</span></div>`;
+    <div class="jel" style="grid-column:1/-1"><span><i></i>asztal</span><span><i class="t"></i>${esc(AN)} tartása</span></div>`;
   gorbeRajz();
 }
 function gorbeRajz() {
@@ -593,14 +633,20 @@ function szikra(b, szin) {
 function kijRajz() {
   if (!kij) return;
   kAgentek();
-  $("k-piacok").innerHTML = PIACOK.map(m => { const p = ar(m.k), v = ARAK[m.k]?.valt ?? 0;
-    return `<div class="kp ${A.pozik.some(x => x.k === m.k) ? "nyitott" : ""}"><div><b>${m.k === "XAU" ? "Arany" : m.k}</b><span class="${v >= 0 ? "up" : "down"}">${esc(szaz(v))}</span></div>${szikra(GY[m.k]?.bars || [], v >= 0 ? "#3ddc97" : "#ff5d6c")}<strong>${p ? esc(arF(m, p)) : "–"}</strong></div>`; }).join("");
+  const KP = csapat === "rv" ? [PIACOK.at(-1), ...rangsor().slice(0, 11).map(x => PIACOK.find(m => m.k === x.k))].filter(Boolean) : PIACOK;
+  $("k-piacok").innerHTML = KP.map(m => { const p = ar(m.k), v = ARAK[m.k]?.valt ?? 0;
+    return `<div class="kp ${A.pozik.some(x => x.k === m.k) ? "nyitott" : ""}"><div><b>${m.k === "XAU" ? "Arany" : m.k}</b><span class="${v >= 0 ? "up" : "down"}">${esc(csapat === "rv" ? (v >= 0 ? "+" : "") + szam(v * 100, 1) + "%" : szaz(v))}</span></div>${szikra(GY[m.k]?.bars || [], v >= 0 ? "#3ddc97" : "#ff5d6c")}<strong>${p ? esc(arF(m, p)) : "–"}</strong></div>`; }).join("");
   const J = A.jelz, sor = (n, x) => x?.n ? `${n}: ${x.jo}/${x.n} jött be, átlag ${szaz(x.ossz / x.n)}` : `${n}: még nincs lezárt`;
   const elo = (J?.elo || []).filter(jelLatszik);
+  if (csapat === "rv") {
+    const L = rangsor(); $("k-jel-al").textContent = `${L.filter(x => x.pont >= 70).length} vétel`;
+    $("k-jelek").innerHTML = L.length ? `<table><tbody>${L.slice(0, 5).map(x => `<tr><td>${esc(x.nev)}</td><td class="sz">${esc(x.itelet)}</td><td class="sz ${pontSzin(x.pont)}"><b>${x.pont}</b></td></tr>`).join("")}</tbody></table>` : `<p class="ures">Pár perc, és indul.</p>`;
+  } else {
   $("k-jel-al").textContent = elo.length ? `${elo.length} él` : "figyelnek";
   $("k-jelek").innerHTML = !J ? `<p class="ures">Pár perc, és indul.</p>` : (elo.length ? `<table><tbody>${elo.slice(0, 3).map(j => { const m = PIACOK.find(x => x.k === j.k), e = j.ir * ((ar(j.k) ?? j.be) / j.be - 1);
     return `<tr><td><b class="${j.ir > 0 ? "up" : "down"}">${j.ir > 0 ? "VÉTEL" : "ELADÁS"}</b> ${j.k === "XAU" ? "Arany" : esc(j.k)}<small class="st">${j.gyors ? "gyors" : "nagy"}</small></td><td class="sz">stop ${esc(arF(m, j.stop))}<small class="st">cél ${esc(arF(m, j.cel))}</small></td><td class="sz ${e >= 0 ? "up" : "down"}">${esc(szaz(e))}</td></tr>`; }).join("")}</tbody></table>` : `<p class="ures">Most nincs belépő, 11 piacot figyelnek.</p>`)
     + `<p class="lab">${csapat === "mt" ? `${esc(sor("Gyors", J.gy))}<br>${esc(sor("Nagy", J))}` : esc(sor("Vételek", J.rx))}</p>`;
+  }
   const zart = Object.values(A.strat || {}), nn = zart.reduce((s, x) => s + x.n, 0);
   $("k-kot-al").textContent = nn ? `${nn} lezárt, ${zart.reduce((s, x) => s + x.nyert, 0)} nyertes` : "";
   $("k-kotesek").innerHTML = A.kotesek.length ? `<table><tbody>${A.kotesek.slice(0, 3).map(k => `<tr><td>${k.k === "XAU" ? "Arany" : esc(k.k)} <span class="muted">${esc(stratNev(k).toLowerCase())}${k.ok ? ", " + esc(k.ok) : ""}</span></td><td class="sz ${k.pnl >= 0 ? "up" : "down"}">${esc((k.pnl >= 0 ? "+" : "") + usd(k.pnl))}</td></tr>`).join("")}</tbody></table>` : `<p class="ures">Még nem zárt le kötést.</p>`;
@@ -639,17 +685,17 @@ function megbSzoveg(m) {
 }
 // ---------- próbaidő: mikor érdemes egyáltalán valódi pénzre gondolni ----------
 function proba() {
-  const eg = egyenleg(), v = eg / KEZDO - 1, tart = A.bench && ar("BTC") ? ar("BTC") / A.bench.btc - 1 : null;
+  const eg = egyenleg(), v = eg / KEZDO - 1, tart = A.bench && ar(alapPiac()) ? ar(alapPiac()) / A.bench.btc - 1 : null, PN = probaNap(), PD = probaDb();
   const nap = A.kor ? Math.max(0, (Date.now() - A.indulas) / 864e5) : 0, n = Object.values(A.strat || {}).reduce((s, e) => s + e.n, 0);
   let cs = KEZDO, es = 0;
   for (const x of [...A.gorbe.map(g => g[1]), eg]) { cs = Math.max(cs, x); es = Math.min(es, x / cs - 1); }
   const perc = A.frissitve ? ((betoltve ? Date.now() : A.frissitve) - A.indulas) / 60e3 : 0, megy = perc ? Math.min(1, A.kor / Math.max(1, Math.floor(perc))) : 0;
-  const eleg = nap >= 28 && n >= 50;   // az eredményről addig nincs ítélet
+  const eleg = nap >= PN && n >= PD;   // az eredményről addig nincs ítélet
   return [
-    ["Legalább 28 napja fut", nap >= 28 ? 1 : 0, `${szam(nap, nap < 10 ? 1 : 0)} / 28 nap`],
-    ["Legalább 50 lezárt kötés", n >= 50 ? 1 : 0, `${n} / 50`],
+    [`Legalább ${PN} napja fut`, nap >= PN ? 1 : 0, `${szam(nap, nap < 10 ? 1 : 0)} / ${PN} nap`],
+    [`Legalább ${PD} lezárt kötés`, n >= PD ? 1 : 0, `${n} / ${PD}`],
     ["Díjak után is nyereséges", eleg ? (v > 0 ? 1 : -1) : 0, szaz(v)],
-    ["Jobb, mint a BTC tartása", eleg ? (tart !== null && v > tart ? 1 : -1) : 0, tart === null ? "–" : `${szam((v - tart) * 100)} pont`],
+    [`Jobb, mint az ${alapNev()} tartása`.replace("az BTC", "a BTC"), eleg ? (tart !== null && v > tart ? 1 : -1) : 0, tart === null ? "–" : `${szam((v - tart) * 100)} pont`],
     ["Sosem esett 10%-nál többet a csúcsáról", es <= -0.1 ? -1 : eleg ? 1 : 0, szaz(es)],
     ["A szerver a percek 95%-ában dolgozott", perc < 60 ? 0 : megy >= 0.95 ? 1 : -1, `${szam(megy * 100, 0)}%`]];
 }
@@ -850,7 +896,7 @@ function feliratok(k, t) {
   c.fillText(`${m.nev} · ${g?.ido_kod || ""} · élő`, 66 * k, 12 * k);
   if (a) { c.textAlign = "right"; c.fillStyle = "#fff"; c.fillText(arF(m, a), 174 * k, 12 * k); }
   c.textAlign = "center"; c.font = font(3.6); c.fillStyle = "#9aa3c7";
-  c.fillText(fut ? `AZ ASZTAL DOLGOZIK · ${PIACOK.length} PIACOT FIGYEL` : "AZ ASZTAL SZÜNETEL", 120 * k, 54.2 * k);
+  c.fillText(fut ? `AZ ASZTAL DOLGOZIK · ${csapat === "rv" ? "19 RÉSZVÉNYT" : PIACOK.length + " PIACOT"} FIGYEL` : "AZ ASZTAL SZÜNETEL", 120 * k, 54.2 * k);
   // névtáblák
   for (const a2 of AGENSEK) {
     const h = HELY[a2.id];
@@ -891,12 +937,12 @@ function rajzol(t) {
 }
 // arcok és csapatváltás
 function csapatValt(uj) {
-  csapat = uj; try { localStorage.setItem("asztal-csapat", uj); } catch {}
+  csapat = uj; PIACOK = uj === "rv" ? RESZVENY : KRIPTO; valasztott = null; try { localStorage.setItem("asztal-csapat", uj); } catch {}
   const C = CSAPAT[uj]; STRAT = C.strat; for (const a of C.ag) Object.assign(AG[a.id], a);
-  document.body.classList.toggle("mt", uj === "mt");
+  document.body.classList.toggle("mt", uj === "mt"); document.body.classList.toggle("rv", uj === "rv");
   for (const b of document.querySelectorAll("[data-csapat]")) b.setAttribute("aria-pressed", String(b.dataset.csapat === uj));
   $("bemutat").innerHTML = C.be; $("leiras").innerHTML = C.leiras;
-  $("el-kn").textContent = uj === "mt" ? "Fékező" : "Kötekedő"; $("el-pn").textContent = uj === "mt" ? "Irány" : "Pontszám";
+  $("el-kn").textContent = uj === "mt" ? "Fékező" : uj === "rv" ? "Vegyük?" : "Kötekedő"; $("el-pn").textContent = uj === "mt" ? "Irány" : "Pontszám";
   $("arcok").replaceChildren(...AGENSEK.map(a => {
     const cv = document.createElement("canvas"); cv.width = 14; cv.height = 14; cv.title = a.nev;
     agens(cv.getContext("2d"), a, 1, 3, false, true);
@@ -904,7 +950,7 @@ function csapatValt(uj) {
     k.clearRect(0, 0, 14, 14); k.drawImage(cv, 0, 0); d.style.setProperty("--sz", a.szin); d.querySelector("b").textContent = a.nev;
     return cv;
   }));
-  A = nezet(); aktiv = null; buborek = ""; utolsoLatott = A.kor || 0; nyugalom();
+  A = nezet(); ARAK = A.arak || {}; falBe(); aktiv = null; buborek = ""; utolsoLatott = A.kor || 0; nyugalom();
 }
 document.querySelector(".csapatok").addEventListener("click", ev => {
   const b = ev.target.closest("[data-csapat]"); if (!b || b.dataset.csapat === csapat) return;
