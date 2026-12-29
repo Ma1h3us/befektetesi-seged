@@ -28,11 +28,6 @@ const KEZDO = 10000,   // induló virtuális pénz dollárban
 const ESES_RSI = 35, ESES_CEL_R = 1.5, ESES_MAX_ORA = 24, ESES_SZUNET_ORA = 3;
 // Csere: ha minden hely tele van, egy erős új jelért eladja a leggyengébb, egy helyben álló pozíciót.
 const CSERE_PONT = 65, CSERE_MAX_R = 0.3, CSERE_MIN_ORA = 2, CSERE_SZUNET_ORA = 1, CSERE_NAPI = 4;
-// "Mi lett volna, ha": ugyanezek a kötések tőkeáttétellel, csak papíron. A kölcsön díja 8 óránként 0,01%.
-const TK = 10, TK_KAMAT_ORA = 0.0001 / 8, TK_NULLA = 0.01;
-// "Mindent vagy semmit" fogadás, csak papíron: 10 $ tét 10×-es tőkeáttétellel, siker +2 $, bukás −10 $ (díjakkal együtt).
-const FOG = { kezdo: 50, tet: 10, nyer: 2, x: 10 };
-const fogSzint = (be, nyer = FOG.nyer, veszt = FOG.tet) => { const d = 2 * DIJ, m = FOG.tet * FOG.x; return { cel: be * (1 + nyer / m + d), buko: be * (1 - veszt / m + d) }; };
 const GYERTYA_PERC = 5, GYERTYA_KORONKENT = 4, KEZI_SZUNET_MP = 20;
 
 // ---------- segédek ----------
@@ -297,95 +292,15 @@ async function korFut(A, GY) {
   A.hibas = hiba;
   A.fal = Object.fromEntries(PIACOK.filter(m => GY[m.k]).map(m => [m.k, { ido_kod: GY[m.k].ido_kod,
     bars: GY[m.k].bars.slice(-72).map(b => [b.t, +b.o.toPrecision(7), +b.h.toPrecision(7), +b.l.toPrecision(7), +b.c.toPrecision(7)]) }]));
-  tkFrissit(A, ar); fogFrissit(A, ar);
+  delete A.tk; delete A.fog;   // megszűnt kísérletek
   A.egyenleg = egyenleg();
   A.frissitve = Date.now();
   return frissult;
 }
 
-// ---------- mi lett volna tőkeáttétellel ----------
-// Pozíciónként külön fedezet: ha a veszteség majdnem eléri a betett részt, a bróker kényszerből zár.
-const tkLikvid = be => be * (1 - 1 / TK + 0.005);
-const tkErtek = (T, arFn) => T.kp + T.poz.reduce((s, p) => s + p.db * ((arFn(p.k) ?? p.be) - p.be), 0);
-function tkIndit(A) {   // az eddigi kötésekből visszamenőleg is felépíti
-  const T = { x: TK, kp: KEZDO, poz: [], latott: [], t: Date.now(), min: KEZDO, max: KEZDO, likvid: 0, nulla: null };
-  const nyit = k => A.megb.find(m => m.tip === "VÉTEL" && m.k === k.k && m.t < k.t)?.t ?? k.t;
-  const es = [...A.kotesek.map(k => ({ k: k.k, be: k.be, t: nyit(k), ki: k.ki, veg: k.t })), ...A.pozik.map(p => ({ k: p.k, be: p.be, t: p.t }))]
-    .flatMap(x => [{ t: x.t, nyit: true, x }, ...(x.veg ? [{ t: x.veg, nyit: false, x }] : [])]).sort((a, b) => a.t - b.t || a.nyit - b.nyit);
-  for (const e of es) {
-    if (e.nyit) { e.x.db = TK * MAX_SULY * T.kp / e.x.be; if (!e.x.veg) T.poz.push({ k: e.x.k, t: e.x.t, be: e.x.be, db: e.x.db }); }
-    else T.kp += e.x.db * (e.x.ki - e.x.be) - e.x.db * e.x.be * TK_KAMAT_ORA * (e.x.veg - e.x.t) / 3600e3;
-    T.min = Math.min(T.min, T.kp); T.max = Math.max(T.max, T.kp);
-  }
-  T.latott = A.pozik.map(p => p.k + p.t);
-  return T;
-}
-function tkFrissit(A, ar) {
-  const T = A.tk = A.tk || tkIndit(A), t = Date.now(), ora = Math.max(0, t - T.t) / 3600e3;
-  T.t = t;
-  T.poz = T.poz.filter(p => {
-    T.kp -= p.db * p.be * TK_KAMAT_ORA * ora;
-    const el = A.pozik.some(x => x.k === p.k && x.t === p.t), most = ar(p.k) ?? p.be;
-    if (el && most > tkLikvid(p.be)) return true;
-    if (el) T.likvid++;
-    T.kp += p.db * ((el ? most * (1 - DIJ) : A.kotesek.find(x => x.k === p.k)?.ki ?? most) - p.be);
-    return false;
-  });
-  for (const p of A.pozik) if (!T.latott.includes(p.k + p.t) && !T.nulla) {
-    const e = tkErtek(T, ar), resz = Math.min(1, p.db * p.be / (A.keszpenz + A.pozik.reduce((s, x) => s + x.db * (ar(x.k) ?? x.be), 0)));
-    if (e > 0) T.poz.push({ k: p.k, t: p.t, be: p.be, db: TK * resz * e / p.be });
-  }
-  T.latott = A.pozik.map(p => p.k + p.t);
-  T.ertek = tkErtek(T, ar);
-  if (!T.nulla && T.ertek <= KEZDO * TK_NULLA) { T.nulla = t; T.kp = Math.max(0, T.ertek); T.poz = []; T.ertek = T.kp; }
-  T.min = Math.min(T.min, T.ertek); T.max = Math.max(T.max, T.ertek);
-}
-
-// ---------- mindent vagy semmit ----------
-function fogFrissit(A, ar) {
-  const t = Date.now(), F = A.fog = A.fog || { kp: FOG.kezdo, poz: null, nyert: 0, bukott: 0, lista: [], latott: A.pozik.map(p => p.k + p.t), indult: t };
-  if (F.poz) {
-    const most = ar(F.poz.k), z = fogSzint(F.poz.be), jo = most >= z.cel, rossz = most != null && most <= z.buko;
-    if (jo || rossz) {
-      const e = jo ? FOG.nyer : -FOG.tet;
-      F.kp += e; jo ? F.nyert++ : F.bukott++;
-      F.lista = [{ k: F.poz.k, t, e }, ...F.lista].slice(0, 30); F.poz = null;
-    }
-  }
-  const uj = A.pozik.find(p => p.k !== "EUR" && !F.latott.includes(p.k + p.t));
-  if (uj && !F.poz && F.kp >= FOG.tet) F.poz = { k: uj.k, be: ar(uj.k) ?? uj.be, t };
-  F.latott = A.pozik.map(p => p.k + p.t);
-  F.ertek = F.kp + (F.poz ? Math.max(-FOG.tet, FOG.tet * FOG.x * ((ar(F.poz.k) ?? F.poz.be) / F.poz.be - 1 - 2 * DIJ)) : 0);
-}
-// Ugyanez a múltra: "jatek" = 50 $-ról egyszerre egy tét, "osszes" = minden jel külön tétként, hogy a találati arány ne a szerencsén múljon.
-function fogTeszt(adat, nyer, veszt) {
-  const jelek = [];
-  for (const k in adat) if (k !== "EUR") for (let i = 60; i < adat[k].length; i++) {
-    const g = adat[k][i], z = adat[k].slice(Math.max(0, i - 199), i);
-    for (const [nev, szint] of [["ki", Math.max(...z.slice(-20).map(x => x.h))], ["es", z.at(-1).h]]) {
-      if (g.h <= szint) continue;
-      const be = Math.max(g.o, szint * 1.0001), j = jelKeres(z, be)[nev];
-      if (!j?.jo) continue;
-      const c = fogSzint(be, nyer, veszt); let v = 0, e = 0;
-      for (let n = i + 1; n < adat[k].length && !v; n++) {
-        const h = adat[k][n];
-        if (h.l <= c.buko) { v = h.t; e = -veszt; } else if (h.h >= c.cel) { v = h.t; e = nyer; }
-      }
-      jelek.push({ k, t: g.t, v, e }); break;
-    }
-  }
-  jelek.sort((a, b) => a.t - b.t);
-  const szabad = {}; let nyert = 0, bukott = 0, nyitva = 0, vege = 0, kp = FOG.kezdo, jn = 0, jb = 0, min = FOG.kezdo, max = FOG.kezdo;
-  for (const j of jelek) {
-    if (!(szabad[j.k] > j.t)) { szabad[j.k] = j.v || Infinity; j.e > 0 ? nyert++ : j.e < 0 ? bukott++ : nyitva++; }
-    if (vege <= j.t && kp >= veszt) { vege = j.v || Infinity; kp += j.e; j.e > 0 ? jn++ : j.e < 0 && jb++; min = Math.min(min, kp); max = Math.max(max, kp); }
-  }
-  return { osszes: { nyert, bukott, nyitva }, jatek: { veg: kp, nyert: jn, bukott: jb, min, max } };
-}
-
 // ---------- visszateszt az elmúlt kb. 30 nap óránkénti gyertyáin ----------
 // Óvatos feltevések: a stop mindig megelőzi a célt, és a belépés gyertyáján belül is kiüthet.
-function szimulal(adat, engedett, { csere = false, max = MAX_POZ, suly = MAX_SULY, tk = 1 } = {}) {
+function szimulal(adat, engedett, { csere = false, max = MAX_POZ, suly = MAX_SULY } = {}) {
   const idok = [...new Set(Object.values(adat).flatMap(b => b.map(x => x.t)))].sort((a, b) => a - b);
   const hol = Object.fromEntries(Object.entries(adat).map(([k, b]) => [k, new Map(b.map((x, i) => [x.t, i]))]));
   let kp = KEZDO, csucs = KEZDO, eses = 0;
@@ -393,12 +308,7 @@ function szimulal(adat, engedett, { csere = false, max = MAX_POZ, suly = MAX_SUL
   let cserek = [];
   const ertek = () => kp + Object.entries(poz).reduce((s, [k, p]) => s + p.db * (utolso[k] ?? p.be), 0);
   const zar = (k, p, ar, t) => { const ki = ar * (1 - DIJ); kp += p.db * ki; e.n++; if (ki > p.be) e.nyert++; delete poz[k]; lehul[k] = t + (p.strat === "eses" ? ESES_SZUNET_ORA * 3600e3 : 0); };
-  let nulla = null;
   for (const t of idok.slice(60)) {
-    if (tk > 1) {
-      for (const p of Object.values(poz)) kp -= p.db * p.be * TK_KAMAT_ORA;
-      if (ertek() <= KEZDO * TK_NULLA) { nulla = t; break; }
-    }
     for (const k of Object.keys(poz)) {
       const i = hol[k].get(t), p = poz[k]; if (i == null) continue;
       const g = adat[k][i];
@@ -432,8 +342,8 @@ function szimulal(adat, engedett, { csere = false, max = MAX_POZ, suly = MAX_SUL
         if (!ki || zaroar(ki.p.k) == null) continue;
         zar(ki.p.k, poz[ki.p.k], zaroar(ki.p.k), t); cserek.push(t); e.csere++;
       }
-      const eg = ertek(), db = tk * Math.min(eg * KOCKAZAT / (j.p - j.stop), eg * suly / j.p), be = j.p * (1 + DIJ);
-      if (tk === 1 && kp < db * be) continue;
+      const eg = ertek(), db = Math.min(eg * KOCKAZAT / (j.p - j.stop), eg * suly / j.p), be = j.p * (1 + DIJ);
+      if (kp < db * be) continue;
       kp -= db * be; poz[j.k] = { db, be, stop: j.stop, cel: j.cel, csucs: j.p, strat: j.strat, t, r0: be - j.stop };
       utolso[j.k] = j.p;
       if (j.g.l <= j.stop && j.g.c < j.p) zar(j.k, poz[j.k], j.stop, t);
@@ -441,7 +351,7 @@ function szimulal(adat, engedett, { csere = false, max = MAX_POZ, suly = MAX_SUL
     for (const k in adat) { const i = hol[k].get(t); if (i != null) utolso[k] = adat[k][i].c; }
     const v = ertek(); csucs = Math.max(csucs, v); eses = Math.min(eses, v / csucs - 1);
   }
-  return { hozam: +(Math.max(0, ertek()) / KEZDO - 1).toFixed(5), ...(tk > 1 ? { nulla } : {}), kotes: e.n, nyert: e.nyert, ...(csere ? { csere: e.csere } : {}), legnagyobbEses: +eses.toFixed(5) };
+  return { hozam: +(Math.max(0, ertek()) / KEZDO - 1).toFixed(5), kotes: e.n, nyert: e.nyert, ...(csere ? { csere: e.csere } : {}), legnagyobbEses: +eses.toFixed(5) };
 }
 async function visszateszt() {
   const adat = {};
@@ -457,10 +367,8 @@ async function visszateszt() {
   const tart = (d, k) => +(d[k].at(-1).c / d[k][60].o - 1).toFixed(5);
   const sor = d => ({ kitores: szimulal(d, ["kitores"]), eses: szimulal(d, ["eses"]), egyutt: szimulal(d, ["kitores", "eses"]),
     csere: szimulal(d, ["kitores", "eses"], { csere: true }), ot: szimulal(d, ["kitores", "eses"], { max: 5, suly: 0.19 }),
-    tk5: szimulal(d, ["kitores", "eses"], { csere: true, tk: 5 }), tk10: szimulal(d, ["kitores", "eses"], { csere: true, tk: 10 }),
     btcTartas: tart(d, "BTC"), mindTartas: +(Object.keys(d).reduce((s, k) => s + tart(d, k), 0) / Object.keys(d).length).toFixed(5) });
-  return { t: Date.now(), tol: t0, ig: t1, egesz: sor(adat), elsoFel: sor(elso), masodikFel: sor(masodik),
-    fog: { f2_10: fogTeszt(adat, 2, 10), f5_5: fogTeszt(adat, 5, 5), f10_10: fogTeszt(adat, 10, 10), f4_2: fogTeszt(adat, 4, 2), f10_5: fogTeszt(adat, 10, 5) } };
+  return { t: Date.now(), tol: t0, ig: t1, egesz: sor(adat), elsoFel: sor(elso), masodikFel: sor(masodik) };
 }
 
 // ---------- jelzőcsapat: mit, mennyiért, hova a stop, hova a cél ----------
@@ -580,7 +488,6 @@ function atmeretez(A) {
   for (const e of Object.values(A.strat || {})) e.pnl *= q;
   A.gorbe = A.gorbe.map(([t, a, b]) => [t, +(a * q).toPrecision(7), +(b * q).toPrecision(7)]);
   if (A.napKezd) A.napKezd *= q;
-  if (A.tk) { for (const m of ["kp", "min", "max", "ertek"]) A.tk[m] *= q; for (const p of A.tk.poz) p.db *= q; }   // a 10 $-os fogadás külön játék, az marad
   A.kezdo = KEZDO;
   A.naplo.unshift({ t: Date.now(), ag: "fonok", msg: `Átálltunk ${szam(regi, 0)} $-ról ${szam(KEZDO, 0)} $-ra. Minden összeget arányosan átszámoltam, a százalékok nem változtak. A korábbi sorokban még a régi összegek vannak.` });
   return true;
@@ -670,7 +577,7 @@ export class Asztal {
 }
 
 const JEL_V = 2;
-const TESZT_V = 5;   // emeld, ha a szabályok változnak
+const TESZT_V = 6;   // emeld, ha a szabályok változnak
 const FEJ = { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" };
 const asztal = env => env.ASZTAL.get(env.ASZTAL.idFromName("fo"));
 

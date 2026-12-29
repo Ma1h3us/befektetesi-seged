@@ -51,8 +51,10 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-off
 </style>
 <header class="fej">
   <div class="cim"><img class="logo" src="asztal-192.png" alt="" width="40" height="40"><div><h1>AI kereskedőasztal</h1><small>8 ügynök · egy asztal · papírpénz</small></div></div>
+  <nav class="fulek" aria-label="Nézet"><button type="button" data-ful="" aria-pressed="true">Asztal</button><button type="button" data-ful="kijelzo" aria-pressed="false">Kijelző</button></nav>
   <div class="jobb">
     <div class="ora" id="ora">--:--</div>
+    <button type="button" id="teljes" hidden>Teljes képernyő</button>
     <button type="button" id="korgomb">Kör most</button>
     <a href="./" style="color:var(--muted);font-size:14px">Befektetési segéd</a>
   </div>
@@ -108,8 +110,6 @@ td.sz,th.sz{text-align:right}
 .fel b{font-size:13px}.fel span:last-child{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
 .varo{color:var(--warn)}
 .hasonl div>span{font-size:13px}
-.tks{display:grid;grid-template-columns:8.5em minmax(0,1fr) 5.5em;gap:10px;align-items:center;padding:6px 0;font-size:14px;font-variant-numeric:tabular-nums}
-.tks .s{height:10px;border-radius:5px;background:var(--panel2);overflow:hidden}.tks .s i{display:block;height:100%;border-radius:5px}.tks b{text-align:right;font-weight:600}
 .st{display:block;color:var(--muted);font-size:12px}
 .hasonl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px;font-size:13px;color:var(--muted)}
 .hasonl b{display:block;font:600 18px Inter,-apple-system,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink);margin-top:2px}
@@ -135,6 +135,69 @@ td.sz,th.sz{text-align:right}
 .megb .gombok{display:flex;flex-wrap:wrap;gap:8px}
 .megb .gombok button{min-height:40px;font-size:14px}
 .megb .allapot{font-size:13px;color:var(--muted)}
+.fulek{display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.fulek button{border:0;background:none;min-height:40px;border-radius:9px;color:var(--muted)}
+.fulek button[aria-pressed=true]{background:var(--ink);color:#0a0e1f}
+.csakkij{display:none}
+/* Kijelző fül */
+.kij .hir,.kij .szalag,.kij #jel-kartya,.kij .elemzes,.kij #proba-kartya,.kij #megb-kartya,.kij #chipek,.kij .itelet,.kij #lanc,.kij #korgomb,.kij .fej a,.kij .fej small,.kij #poz-kartya>.lab,.kij #stratok,.kij #poz-kartya .uk,.kij #kotesek{display:none!important}
+.kij .csakkij{display:block}
+.kij .bal,.kij .oldal,.kij .ket{display:contents}
+.kij main{grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:12px;padding:12px;max-width:none}
+.kij .fej{padding:8px 14px}
+.kij #szerver{padding:4px 14px;font-size:13px}
+.kij .kartya{padding:12px 14px;overflow:hidden}
+.kij #eg-kartya{order:-2}.kij .iroda{order:-1}
+.kij .miert{min-height:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#k-agentek{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.kag{display:flex;gap:10px;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);overflow:hidden}
+.kag canvas{flex:none;width:3em;height:3em;image-rendering:pixelated}
+.kag b{display:block;color:var(--sz);font-size:.95em;line-height:1.25}
+.kag span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:.82em;line-height:1.3;color:var(--muted)}
+.kag.akt{border-color:var(--sz)}.kag.akt span{color:var(--ink)}.kag.akt canvas{animation:ugrik .5s steps(2) infinite}
+@keyframes ugrik{50%{transform:translateY(-3px)}}
+#k-piacok{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kp{display:flex;flex-direction:column;justify-content:space-between;padding:6px 9px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);font-variant-numeric:tabular-nums;overflow:hidden}
+.kp.nyitott{border-color:var(--up)}
+.kp>div{display:flex;justify-content:space-between;gap:6px;font-size:.9em}
+.kp svg{display:block;width:100%;height:26px;flex:0 1 auto}
+.kp strong{font-size:1.05em;font-weight:600;white-space:nowrap}
+@media (min-width:1000px) and (min-height:600px) and (orientation:landscape){
+  body.kij{font-size:clamp(12px,1.6vmin,26px);height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+  .kij .fej h1{font-size:1.7em}.kij .logo{width:2.4em;height:2.4em}
+  .kij .ora{font-size:1.5em;padding:.2em .6em}
+  .kij main{width:100%;flex:1;min-height:0;grid-template-columns:minmax(0,1.05fr) minmax(0,1.3fr) minmax(0,1fr);grid-template-rows:repeat(24,minmax(0,1fr));column-gap:12px;row-gap:0;margin:0}
+  .kij main>*,.kij main .kartya,.kij .iroda{margin-bottom:10px}
+  .kij .kartya{display:flex;flex-direction:column;min-height:0}
+  .kij .kartya h2{font-size:1.3em;margin-bottom:.25em;flex:none}.kij .kartya h2 span{font-size:.95rem;font-size:max(.62em,11px)}
+  .kij .iroda{grid-area:1/1/14/2;order:0;align-self:stretch}
+  .kij .iroda canvas{height:100%;aspect-ratio:auto;object-fit:contain}
+  .kij #k-agent{grid-area:14/1/25/2}
+  .kij #graf-kartya{grid-area:1/2/14/3}
+  .kij #k-piac{grid-area:14/2/25/3}
+  .kij #eg-kartya{grid-area:1/3/9/4;order:0}
+  .kij #poz-kartya{grid-area:9/3/17/4}
+  .kij #k-jel{grid-area:17/3/25/4}
+  .kij #k-kot{display:none}
+  .kij #naplo-kartya{display:none}
+  .kij #k-agentek,.kij #k-piacok{flex:1;min-height:0;grid-auto-rows:minmax(0,1fr)}
+  .kij #k-piacok{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .kij .kp svg{flex:1 1 0;min-height:0;height:auto}
+  .kij .grafdoboz{flex:1;min-height:0}.kij #graf{height:100%}
+  .kij .miert{font-size:1em;margin-bottom:.4em}
+  .kij .egyenleg{font-size:2.9em;line-height:1.05}
+  .kij #eg-valt{font-size:1em}
+  .kij .hasonl{margin-top:.5em;font-size:.9em;grid-template-columns:auto auto auto;white-space:nowrap}.kij .hasonl b{font-size:1.25em}.kij .jel{display:none}
+  .kij #gorbe{flex:1;min-height:0;height:0}
+  .kij table{font-size:1em}.kij th{font-size:.85em;padding-bottom:.2em}.kij td{padding:.2em .4em .2em 0;line-height:1.3}.kij .st{font-size:.82em;line-height:1.2}
+  .kij .lab{font-size:.9em;margin:.4em 0 0}
+  .kij td,.kij .st{white-space:nowrap}
+  .kij #pozik tr>:nth-child(2){display:none}
+  .kij #eg-valt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+@media (min-width:1000px) and (min-height:900px) and (orientation:landscape){
+  .kij #eg-kartya{grid-row:1/8}.kij #poz-kartya{grid-row:8/14}.kij #k-jel{grid-row:14/21}.kij #k-kot{display:flex;grid-area:21/3/25/4}.kij #k-kotesek tr:nth-child(3){display:none}
+}
 </style>
 <main>
   <div class="bal">
@@ -157,7 +220,7 @@ td.sz,th.sz{text-align:right}
   </section>
   </div>
   <div class="oldal">
-    <section class="kartya">
+    <section class="kartya" id="eg-kartya">
       <h2>Egyenleg <span id="eg-al">virtuális pénz</span></h2>
       <div class="egyenleg" id="egyenleg">50,00 $</div>
       <div id="eg-valt" class="muted">Indulás: 10 000 $</div>
@@ -170,23 +233,17 @@ td.sz,th.sz{text-align:right}
         <div class="doboz" id="elemzes">Még nincs elemzett jel. A Szkenner minden körben átadja a legjobb jelét a Kötekedőnek, és itt látod a választ.</div>
         <div class="harom"><div>Kötekedő<b id="el-k">–</b></div><div>Pontszám<b id="el-p">–</b></div><div>Piac<b id="el-m">–</b></div></div>
       </section>
-      <section class="kartya naplo">
+      <section class="kartya naplo" id="naplo-kartya">
         <h2>asztal.log <span id="lg-al">0 esemény</span></h2>
         <ol id="naplo"><li class="ures" style="display:block;border:0">Még semmi. Az asztal minden lépést ide ír.</li></ol>
         <div class="lanc" id="lanc"></div>
       </section>
     </div>
-    <section class="kartya" id="tk-kartya">
-      <h2>Tőkeáttéttel <span>csak papíron</span></h2>
-      <div id="tk"></div>
-      <div id="tk-teszt"></div>
-    </section>
-    <section class="kartya" id="fog-kartya">
-      <h2>Mindent vagy semmit <span>csak papíron</span></h2>
-      <div id="fog"></div>
-      <div id="fog-teszt"></div>
-    </section>
-    <section class="kartya">
+    <section class="kartya csakkij" id="k-agent"><h2>Ügynökök <span id="k-agent-al"></span></h2><div id="k-agentek"></div></section>
+    <section class="kartya csakkij" id="k-piac"><h2>Piacok <span>mai változás, 2 napos vonal</span></h2><div id="k-piacok"></div></section>
+    <section class="kartya csakkij" id="k-jel"><h2>Jelzések <span id="k-jel-al"></span></h2><div id="k-jelek"></div></section>
+    <section class="kartya csakkij" id="k-kot"><h2>Utolsó kötések <span id="k-kot-al"></span></h2><div id="k-kotesek"></div></section>
+    <section class="kartya" id="proba-kartya">
       <h2>Mehet-e élesbe? <span id="proba-al">próbaidő</span></h2>
       <div id="proba"></div>
     </section>
@@ -196,13 +253,13 @@ td.sz,th.sz{text-align:right}
       <div class="keret"><label for="keret">Valódi keretem (€)</label><input id="keret" inputmode="decimal" autocomplete="off" placeholder="pl. 50"></div>
       <div id="megbizasok"><p class="ures">Még nincs megbízás. Akkor jön, amikor az asztal köt.</p></div>
     </section>
-    <section class="kartya">
+    <section class="kartya" id="poz-kartya">
       <h2>Pozíciók <span id="poz-al">0 nyitott</span></h2>
       <div id="pozik"><p class="ures">Nincs nyitott pozíció.</p></div>
-      <h2 style="margin-top:18px">Utolsó kötések</h2>
+      <h2 class="uk" style="margin-top:18px">Utolsó kötések</h2>
       <div id="stratok"></div>
       <div id="kotesek"><p class="ures">Még nem zárt le kötést.</p></div>
-      <p class="lab">A szaggatott vonal azt mutatja, mennyit érne a 10 000 $, ha az induláskor BTC-t vettél volna és csak tartod. <b>Kitörés:</b> veszünk, ha az ár a 20 órás csúcs fölé megy, emelkedő trendben. A stop 2 ATR-rel lejjebb indul, és követi az árat. <b>Esésvétel:</b> veszünk, ha a piac túl nagyot esett (RSI 35 alatt volt), és az ár az előző óra csúcsa fölé fordult. A cél másfélszer akkora, mint a kockázat, és legfeljebb 24 óráig tartjuk. <b>Mindkettő:</b> 1 órás gyertyák, csak vétel, tőkeáttétel nélkül, kötésenként 2% kockázat, egy pozíció legfeljebb 25%, egyszerre legfeljebb 3, a maradék kb. 25% tartalék. <b>Csere:</b> ha mind a 3 hely tele van, és erős új jel jön, eladjuk a leggyengébb pozíciót, ha már legalább 2 órája egy helyben áll; óránként legfeljebb egyet, naponta legfeljebb 4-et. További korlát: napi 6% veszteségkorlát. Díj és csúszás: 0,15% oldalanként. Az asztal valójában tőkeáttétel nélkül fut, a Tőkeáttéttel és a Mindent vagy semmit kártya csak kísérlet. Ez játék és tanulás, nem befektetési tanács.</p>
+      <p class="lab">A szaggatott vonal azt mutatja, mennyit érne a 10 000 $, ha az induláskor BTC-t vettél volna és csak tartod. <b>Kitörés:</b> veszünk, ha az ár a 20 órás csúcs fölé megy, emelkedő trendben. A stop 2 ATR-rel lejjebb indul, és követi az árat. <b>Esésvétel:</b> veszünk, ha a piac túl nagyot esett (RSI 35 alatt volt), és az ár az előző óra csúcsa fölé fordult. A cél másfélszer akkora, mint a kockázat, és legfeljebb 24 óráig tartjuk. <b>Mindkettő:</b> 1 órás gyertyák, csak vétel, tőkeáttétel nélkül, kötésenként 2% kockázat, egy pozíció legfeljebb 25%, egyszerre legfeljebb 3, a maradék kb. 25% tartalék. <b>Csere:</b> ha mind a 3 hely tele van, és erős új jel jön, eladjuk a leggyengébb pozíciót, ha már legalább 2 órája egy helyben áll; óránként legfeljebb egyet, naponta legfeljebb 4-et. További korlát: napi 6% veszteségkorlát. Díj és csúszás: 0,15% oldalanként. Az asztal valójában tőkeáttétel nélkül fut. Ez játék és tanulás, nem befektetési tanács.</p>
     </section>
   </div>
 </main>
@@ -224,7 +281,7 @@ const AGENSEK = [
   { id: "vegre",  nev: "Végrehajtó", tag: "VÉGRE",   szin: "#facc15", acc: "cap2" },
   { id: "fonok",  nev: "Főnök",      tag: "FŐNÖK",   szin: "#e2e8f0", acc: "crown" }];
 const AG = Object.fromEntries(AGENSEK.map(a => [a.id, a]));
-const KEZDO = 10000, FOG_KEZDO = 50;
+const KEZDO = 10000;
 const SZERVER = "https://befektetesi-seged.magyarmaate.workers.dev";
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -342,47 +399,7 @@ $("ert").addEventListener("click", async () => {
   finally { $("ert").disabled = false; ertAllapot(); }
 });
 
-// ---------- mi lett volna tőkeáttétellel ----------
-let TESZT = null, tesztHiba = false;
-function tkRajz() {
-  const T = A.tk, eg = egyenleg();
-  if (!T) { $("tk").innerHTML = `<p class="ures">A következő körrel indul.</p>`; return; }
-  const e = T.ertek ?? T.kp, v = e / KEZDO - 1, r = eg / KEZDO - 1;
-  $("tk").innerHTML = `<p class="muted" style="margin:0;font-size:14px">Ugyanezek a kötések, csak ${T.x}-szeres tőkeáttétellel, ${szam(KEZDO, 0)} $-ról indulva.</p>
-    <div class="hasonl"><div>Most így állsz<b>${esc(usd(eg))}</b><span class="${r >= 0 ? "up" : "down"}">${esc(szaz(r))}</span></div>
-    <div>${T.x}×-essel<b>${T.nulla ? "0 $" : esc(usd(e))}</b><span class="${v >= 0 ? "up" : "down"}">${esc(szaz(v))}</span></div>
-    <div>Mélypont<b>${esc(usd(T.min))}</b><span>${T.likvid} kényszerzár</span></div>
-    ${T.nulla ? `<div class="itelet"><b class="down" style="display:inline;font-size:14px">Lenullázódott</b> ${esc(new Date(T.nulla).toLocaleString("hu-HU", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }))}-kor. Élesben innen nem lett volna mivel folytatni.</div>` : ""}</div>`;
-}
-function tesztRajz() {
-  if (!TESZT) { $("tk-teszt").innerHTML = `<p class="lab">${tesztHiba ? "Az elmúlt hónap számítását most nem sikerült letölteni." : "Az elmúlt hónap kiszámolása…"}</p>`; return; }
-  const E = TESZT.egesz, nap = Math.round((TESZT.ig - TESZT.tol) / 864e5), sorok = [["Tőkeáttétel nélkül", E.csere], ["5×-össel", E.tk5], ["10×-essel", E.tk10]];
-  $("tk-teszt").innerHTML = `<h3 style="font:600 15px Inter,system-ui,sans-serif;margin:16px 0 4px">Ha ${nap} napja kezdted volna ${szam(KEZDO, 0)} $-ral</h3>` + sorok.map(([nev, x]) => { const p = KEZDO * (1 + x.hozam);
-    return `<div class="tks"><span>${nev}</span><div class="s"><i style="width:${Math.max(0.5, Math.min(100, 100 * p / Math.max(KEZDO, ...sorok.map(q => KEZDO * (1 + q[1].hozam))))).toFixed(1)}%;background:${x.hozam >= 0 ? "var(--up)" : "var(--down)"}"></i></div><b>${esc(x.nulla ? "0 $" : szam(p, 0) + " $")}</b></div>`; }).join("")
-    + `<p class="lab">Valódi árakon, utólag számolva, a mostani szabályokkal. A tőkeáttétel a nyereséget és a veszteséget is felszorozza, a díjakat is. A kölcsön díját 8 óránként 0,01%-nak vettük, a brókered ennél drágább is lehet.</p>`;
-}
-function fogRajz() {
-  const F = A.fog;
-  if (!F) { $("fog").innerHTML = `<p class="ures">A következő körrel indul.</p>`; return; }
-  const e = F.ertek ?? F.kp, v = e / FOG_KEZDO - 1, p = F.poz, most = p && (A.arak?.[p.k]?.ar ?? p.be), m = p ? (most / p.be - 1) * 100 : 0;
-  $("fog").innerHTML = `<p class="muted" style="margin:0;font-size:14px">50 $-ról indul, egyszerre egy 10 $-os tét 10×-es tőkeáttétellel. Ha bejön, +2 $, ha nem, −10 $.</p>
-    <div class="hasonl"><div>Itt tart<b>${esc(usd(e))}</b><span class="${v >= 0 ? "up" : "down"}">${esc(szaz(v))}</span></div>
-    <div>Bejött<b>${F.nyert}</b><span>+2 $/db</span></div><div>Elbukott<b>${F.bukott}</b><span>−10 $/db</span></div></div>
-    <p style="margin:12px 0 0;font-size:14px">${p ? `Most fut: <b>${esc(p.k)}</b>, ${esc(szaz(m / 100))} a belépő óta. Nyer +2,3%-nál, bukik −9,7%-nál.` : F.kp < 10 ? "Elfogyott a pénz, 10 $-os tétre már nem telik." : "Most nincs tét, a következő vételi jelre vár."}</p>`;
-}
-function fogTesztRajz() {
-  const f = TESZT?.fog?.f2_10; if (!f) { $("fog-teszt").innerHTML = ""; return; }
-  const o = f.osszes, n = o.nyert + o.bukott, egy = 2 * o.nyert - 10 * o.bukott, arany = 100 * o.nyert / n, nap = Math.round((TESZT.ig - TESZT.tol) / 864e5);
-  $("fog-teszt").innerHTML = `<h3 style="font:600 15px Inter,system-ui,sans-serif;margin:16px 0 4px">Az elmúlt ${nap} napban ${n} ilyen tét zárult le</h3>
-    <div class="tks"><span>Bejött</span><div class="s"><i style="width:${arany.toFixed(1)}%;background:var(--accent,#7aa2ff)"></i></div><b>${arany.toFixed(0)}%</b></div>
-    <div class="tks"><span>Nullához kell</span><div class="s"><i style="width:83.3%;background:var(--muted,#8b93b8)"></i></div><b>83%</b></div>
-    <p class="lab">${o.nyert} × 2 $ nyereség és ${o.bukott} × 10 $ veszteség, összesen ${esc(usd(egy))}. Itt minden jelre külön tét ment. Ha 50 $-ról indulva egyszerre csak egy fut, ${esc(usd(f.jatek.veg))} lett volna belőle. Órás árakból utólag számolva, a díjakkal együtt.</p>`;
-}
-async function tesztLe() {
-  try { const r = await fetch(SZERVER + "/teszt"); if (!r.ok) throw 0; const j = await r.json(); if (!j.egesz?.tk10) throw 0; TESZT = j; } catch { tesztHiba = true; }
-  tesztRajz(); fogTesztRajz();
-}
-function mindent() { jelRajz(); tkRajz(); fogRajz(); naploRajz(); elemzesRajz(); egyenlegRajz(); pozRajz(); szalagRajz(); grafRajz(); probaRajz(); megbRajz(); allapotJel(); }
+function mindent() { jelRajz(); naploRajz(); elemzesRajz(); egyenlegRajz(); pozRajz(); szalagRajz(); grafRajz(); probaRajz(); megbRajz(); kijRajz(); allapotJel(); }
 
 // ---------- jobb oldal ----------
 function szalagRajz() {
@@ -409,7 +426,7 @@ function egyenlegRajz() {
   gorbeRajz();
 }
 function gorbeRajz() {
-  const svg = $("gorbe"), w = svg.clientWidth || 300, h = 120, g = A.gorbe;
+  const svg = $("gorbe"), w = svg.clientWidth || 300, h = kij ? Math.max(20, svg.clientHeight) : 120, g = A.gorbe;
   if (g.length < 2) { svg.innerHTML = `<text x="${w / 2}" y="64" text-anchor="middle" fill="#9aa3c7" font-size="14">A görbe az első körrel indul</text>`; return; }
   const ys = g.map(x => x[1]), ts = g.map(x => x[2] ?? KEZDO), lo = Math.min(...ys, ...ts, KEZDO), hi = Math.max(...ys, ...ts, KEZDO), span = Math.max(hi - lo, KEZDO * 0.02);
   const mid = (hi + lo) / 2, X = i => 2 + (w - 4) * i / (g.length - 1), Y = y => h / 2 - (h - 16) * (y - mid) / span;
@@ -424,6 +441,8 @@ function gorbeRajz() {
 new ResizeObserver(gorbeRajz).observe($("gorbe"));
 // ---------- a nézett piac grafikonja ----------
 let GRAF = null;
+let kij = location.hash === "#kijelzo";   // a Kijelző fül: minden egy képernyőn
+const betu = () => parseFloat(getComputedStyle(document.body).fontSize) || 15;
 function grafRajz() {
   const m = grafPiac(), g = GY[m.k], svg = $("graf"), most = ar(m.k), poz = A.pozik.find(p => p.k === m.k), v = ARAK[m.k]?.valt ?? 0;
   $("graf-nev").textContent = m.nev;
@@ -433,7 +452,7 @@ function grafRajz() {
     : ag ? `<b style="color:${ag.szin}">${esc(ag.nev)}:</b> ${esc(nezett.msg)}` : "Az első kör után itt látod, melyik piacot nézi a bot.";
   $("chipek").innerHTML = `<button type="button" data-graf="" aria-pressed="${!valasztott}">Bot követése</button>` + PIACOK.map(x =>
     `<button type="button" data-graf="${x.k}" class="${A.pozik.some(p => p.k === x.k) ? "nyitott" : ""}" aria-pressed="${valasztott === x.k}">${x.k === "XAU" ? "Arany" : x.k}</button>`).join("");
-  const w = svg.clientWidth || 340, h = 300; svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  const s = kij ? betu() / 12 : 1, w = (svg.clientWidth || 340) / s, h = kij ? Math.max(160, svg.clientHeight / s) : 300; svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
   if (!g || g.bars.length < 5) { GRAF = null; svg.innerHTML = `<text x="${w / 2}" y="${h / 2}" text-anchor="middle" fill="#9aa3c7" font-size="14">Ehhez a piachoz még nincs grafikon</text>`; return; }
   const jobb = 74, alul = 22, W = w - jobb, n = Math.min(g.bars.length, Math.max(30, Math.floor(W / 6))), b = g.bars.slice(-n).map(x => ({ ...x }));
   if (most) { const u = b.at(-1); u.c = most; u.h = Math.max(u.h, most); u.l = Math.min(u.l, most); }
@@ -459,17 +478,17 @@ function grafRajz() {
     <path d="M${W},${c.y}L${W + 7},${c.ly}" stroke="${c.c}" fill="none"/><text x="${W + 10}" y="${c.ly - 2}" fill="${c.c}" font-size="11" font-weight="600">${c.nev}</text><text x="${W + 10}" y="${c.ly + 10}" fill="#e9ecf8" font-size="11">${esc(arF(m, c.x))}</text>`;
   svg.innerHTML = ki + `<line id="graf-szal" y1="0" y2="${h - alul}" stroke="#9aa3c7" stroke-width="1" visibility="hidden"/>`;
   svg.setAttribute("aria-label", `${m.nev}, ${g.ido_kod === "1 nap" ? "napi" : "órás"} gyertyák. ` + cimk.map(c => `${c.nev}: ${arF(m, c.x)}`).join(", "));
-  GRAF = { m, b, X, W, n, lep, nap: g.ido_kod === "1 nap" }; tippEl();
+  GRAF = { s, m, b, X, W, n, lep, nap: g.ido_kod === "1 nap" }; tippEl();
 }
 function tippEl() { $("graf-tip").hidden = true; $("graf-szal")?.setAttribute("visibility", "hidden"); }
 $("graf").addEventListener("pointermove", ev => {
   if (!GRAF) return;
-  const r = $("graf").getBoundingClientRect(), i = Math.floor((ev.clientX - r.left) / GRAF.lep), x = GRAF.b[i], tip = $("graf-tip");
+  const r = $("graf").getBoundingClientRect(), i = Math.floor((ev.clientX - r.left) / GRAF.s / GRAF.lep), x = GRAF.b[i], tip = $("graf-tip");
   if (!x) return tippEl();
   const d = new Date(x.t), f = v => esc(arF(GRAF.m, v));
   tip.innerHTML = `${esc(d.toLocaleDateString("hu-HU", { month: "short", day: "numeric" }))}${GRAF.nap ? "" : " " + esc(ido(x.t))}<br>Nyitó ${f(x.o)} · Záró ${f(x.c)}<br>Csúcs ${f(x.h)} · Alja ${f(x.l)}`;
   tip.hidden = false;
-  tip.style.left = Math.max(0, Math.min(r.width - tip.offsetWidth, GRAF.X(i) + (i > GRAF.n / 2 ? -tip.offsetWidth - 10 : 10))) + "px";
+  tip.style.left = Math.max(0, Math.min(r.width - tip.offsetWidth, GRAF.X(i) * GRAF.s + (i > GRAF.n / 2 ? -tip.offsetWidth - 10 : 10))) + "px";
   const sz = $("graf-szal"); sz.setAttribute("x1", GRAF.X(i)); sz.setAttribute("x2", GRAF.X(i)); sz.setAttribute("visibility", "visible");
 });
 for (const t of ["pointerleave", "pointercancel"]) $("graf").addEventListener(t, tippEl);
@@ -479,7 +498,7 @@ $("chipek").addEventListener("click", ev => {
   document.querySelector(`#chipek [data-graf="${k}"]`)?.focus({ preventScroll: true });
 });
 let grafSz = 0;
-new ResizeObserver(() => { const w = $("graf").clientWidth; if (w !== grafSz) { grafSz = w; grafRajz(); } }).observe($("graf"));
+new ResizeObserver(() => { const w = $("graf").clientWidth + "x" + $("graf").clientHeight; if (w !== grafSz) { grafSz = w; grafRajz(); } }).observe($("graf"));
 function elemzesRajz() {
   const e = A.elemzes;
   if (!e) return;
@@ -496,6 +515,7 @@ function naploRajz() {
   $("lg-al").textContent = `${A.naplo.length} esemény`;
 }
 function lancRajz() {
+  kAgentek();
   $("lanc").innerHTML = AGENSEK.map(a => `<span class="${a.id === aktiv ? "akt" : ""}" style="${a.id === aktiv ? `border-color:${a.szin}` : ""}">${esc(a.nev)}</span>`).join("<span style='border:0;padding:3px 0'>›</span>");
 }
 function pozRajz() {
@@ -513,6 +533,59 @@ function pozRajz() {
       return `<tr><td>${esc(k.nev)}<small class="st">${esc(stratNev(k))}${k.ok ? " · " + esc(k.ok) : ""}</small></td><td class="sz">${esc(arF(m, k.be))}</td><td class="sz">${esc(arF(m, k.ki))}</td><td class="sz ${k.pnl >= 0 ? "up" : "down"}">${esc((k.pnl >= 0 ? "+" : "") + usd(k.pnl))}</td></tr>`; }).join("")}</tbody></table>`
     : `<p class="ures">Még nem zárt le kötést.</p>`;
 }
+
+// ---------- kijelző fül ----------
+AGENSEK.forEach(a => {
+  const d = document.createElement("div"); d.className = "kag"; d.dataset.ag = a.id; d.style.setProperty("--sz", a.szin);
+  const cv = document.createElement("canvas"); cv.width = 14; cv.height = 14; d.append(cv);
+  const t = document.createElement("div"); t.innerHTML = `<b>${esc(a.nev)}</b><span></span>`; d.append(t); $("k-agentek").append(d);
+});
+function kAgentek() {
+  if (!kij) return;
+  for (const d of $("k-agentek").children) {
+    const u = (A.utolsoKor || []).find(x => x.ag === d.dataset.ag);
+    d.classList.toggle("akt", aktiv === d.dataset.ag); d.querySelector("span").textContent = u?.msg || "Vár a következő körre.";
+  }
+  $("k-agent-al").textContent = aktiv ? `${AG[aktiv].nev} dolgozik` : `${A.kor || 0}. kör kész`;
+}
+function szikra(b, szin) {
+  const c = b.slice(-48).map(x => x.c); if (c.length < 2) return "";
+  const lo = Math.min(...c), sp = Math.max(...c) - lo || 1;
+  return `<svg viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path d="${c.map((v, i) => `${i ? "L" : "M"}${(100 * i / (c.length - 1)).toFixed(1)},${(28 - 26 * (v - lo) / sp).toFixed(1)}`).join("")}" fill="none" stroke="${szin}" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function kijRajz() {
+  if (!kij) return;
+  kAgentek();
+  $("k-piacok").innerHTML = PIACOK.map(m => { const p = ar(m.k), v = ARAK[m.k]?.valt ?? 0;
+    return `<div class="kp ${A.pozik.some(x => x.k === m.k) ? "nyitott" : ""}"><div><b>${m.k === "XAU" ? "Arany" : m.k}</b><span class="${v >= 0 ? "up" : "down"}">${esc(szaz(v))}</span></div>${szikra(GY[m.k]?.bars || [], v >= 0 ? "#3ddc97" : "#ff5d6c")}<strong>${p ? esc(arF(m, p)) : "–"}</strong></div>`; }).join("");
+  const J = A.jelz, sor = (n, x) => x?.n ? `${n}: ${x.jo}/${x.n} jött be, átlag ${szaz(x.ossz / x.n)}` : `${n}: még nincs lezárt`;
+  $("k-jel-al").textContent = J?.elo.length ? `${J.elo.length} él` : "figyelnek";
+  $("k-jelek").innerHTML = !J ? `<p class="ures">Pár perc, és indul.</p>` : (J.elo.length ? `<table><tbody>${J.elo.slice(0, 3).map(j => { const m = PIACOK.find(x => x.k === j.k), e = j.ir * ((ar(j.k) ?? j.be) / j.be - 1);
+    return `<tr><td><b class="${j.ir > 0 ? "up" : "down"}">${j.ir > 0 ? "VÉTEL" : "ELADÁS"}</b> ${j.k === "XAU" ? "Arany" : esc(j.k)}<small class="st">${j.gyors ? "gyors" : "nagy"}</small></td><td class="sz">stop ${esc(arF(m, j.stop))}<small class="st">cél ${esc(arF(m, j.cel))}</small></td><td class="sz ${e >= 0 ? "up" : "down"}">${esc(szaz(e))}</td></tr>`; }).join("")}</tbody></table>` : `<p class="ures">Most nincs belépő, 11 piacot figyelnek.</p>`)
+    + `<p class="lab">${esc(sor("Gyors", J.gy))}<br>${esc(sor("Nagy", J))}</p>`;
+  const zart = Object.values(A.strat || {}), nn = zart.reduce((s, x) => s + x.n, 0);
+  $("k-kot-al").textContent = nn ? `${nn} lezárt, ${zart.reduce((s, x) => s + x.nyert, 0)} nyertes` : "";
+  $("k-kotesek").innerHTML = A.kotesek.length ? `<table><tbody>${A.kotesek.slice(0, 3).map(k => `<tr><td>${k.k === "XAU" ? "Arany" : esc(k.k)} <span class="muted">${esc(stratNev(k).toLowerCase())}${k.ok ? ", " + esc(k.ok) : ""}</span></td><td class="sz ${k.pnl >= 0 ? "up" : "down"}">${esc((k.pnl >= 0 ? "+" : "") + usd(k.pnl))}</td></tr>`).join("")}</tbody></table>` : `<p class="ures">Még nem zárt le kötést.</p>`;
+}
+let ebren = null;
+async function ebrenTart() {   // a kijelző ne aludjon el, amíg ez a fül látszik
+  try { if (kij && document.visibilityState === "visible") ebren = ebren && !ebren.released ? ebren : await navigator.wakeLock?.request("screen"); else { await ebren?.release(); ebren = null; } } catch {}
+}
+function fulValt() {
+  kij = location.hash === "#kijelzo"; document.body.classList.toggle("kij", kij);
+  for (const b of document.querySelectorAll("[data-ful]")) b.setAttribute("aria-pressed", String((b.dataset.ful === "kijelzo") === kij));
+  $("teljes").hidden = !kij || !document.fullscreenEnabled;
+  if (!kij && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  scrollTo(0, 0); mindent(); ebrenTart();
+}
+document.querySelector(".fulek").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-ful]"); if (!b) return;
+  history.replaceState(null, "", b.dataset.ful ? "#kijelzo" : location.pathname); fulValt();
+});
+addEventListener("hashchange", fulValt);
+document.addEventListener("visibilitychange", ebrenTart);
+$("teljes").addEventListener("click", () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); });
+document.addEventListener("fullscreenchange", () => { $("teljes").textContent = document.fullscreenElement ? "Kilépés" : "Teljes képernyő"; });
 
 // ---------- megbízások (félautomata) ----------
 const REVX = Object.fromEntries(PIACOK.filter(m => !m.fx).map(m => [m.k, (m.k === "XAU" ? "PAXG" : m.k) + "-EUR"]));
@@ -768,6 +841,7 @@ AGENSEK.forEach(a => {
   const cv = document.createElement("canvas"); cv.width = 14; cv.height = 14;
   const c = cv.getContext("2d"); agens(c, a, 1, 3, false, true);
   cv.title = a.nev; $("arcok").appendChild(cv);
+  document.querySelector(`.kag[data-ag=${a.id}] canvas`).getContext("2d").drawImage(cv, 0, 0);
 });
 
 // ---------- vezérlés ----------
@@ -787,11 +861,11 @@ $("korgomb").addEventListener("click", async () => {
 });
 setInterval(() => allapotJel(), 30e3);
 
-mindent(); lancRajz();
+fulValt(); lancRajz();
 $("ora").textContent = new Date().toLocaleTimeString("hu-HU", { hour: "2-digit", minute: "2-digit" });
 meretez();
 (document.fonts?.ready || Promise.resolve()).then(() => requestAnimationFrame(rajzol));
-betolt(); tesztRajz(); tesztLe();
+betolt();
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 </script>
