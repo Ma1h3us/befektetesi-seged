@@ -61,7 +61,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-off
 <div class="szalag" aria-label="Élő árfolyamok"><div class="sor" id="szalag"><span class="muted">Árfolyamok betöltése…</span></div></div>
 <section class="hir">
   <div class="arcok" id="arcok" aria-hidden="true"></div>
-  <p><strong>Nyolc ügynök dolgozik egy asztalnál.</strong> 12 piacot figyelnek (10 kripto, arany, EUR/USD). Letöltik az árakat, nézik a hangulatot, jelet keresnek, belekötnek mindenbe, és csak akkor kötnek, ha a Kockázatőr is rábólint. Mindez <strong>50 $ virtuális pénzzel</strong> történik, valódi pénz nem mozog. <strong>Éjjel-nappal dolgoznak egy szerveren, percenként egy kört</strong>, ez az oldal pedig megmutatja, mit csináltak.</p>
+  <p><strong>Nyolc ügynök dolgozik egy asztalnál.</strong> 12 piacot figyelnek (10 kripto, arany, EUR/USD). Letöltik az árakat, nézik a hangulatot, jelet keresnek, belekötnek mindenbe, és csak akkor kötnek, ha a Kockázatőr is rábólint. Mindez <strong>10 000 $ virtuális pénzzel</strong> történik, valódi pénz nem mozog. <strong>Éjjel-nappal dolgoznak egy szerveren, percenként egy kört</strong>, ez az oldal pedig megmutatja, mit csináltak.</p>
 </section>
 
 <style>
@@ -108,7 +108,7 @@ td.sz,th.sz{text-align:right}
 .fel b{font-size:13px}.fel span:last-child{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
 .varo{color:var(--warn)}
 .hasonl div>span{font-size:13px}
-.tks{display:grid;grid-template-columns:8.5em minmax(0,1fr) 5em;gap:10px;align-items:center;padding:6px 0;font-size:14px;font-variant-numeric:tabular-nums}
+.tks{display:grid;grid-template-columns:8.5em minmax(0,1fr) 5.5em;gap:10px;align-items:center;padding:6px 0;font-size:14px;font-variant-numeric:tabular-nums}
 .tks .s{height:10px;border-radius:5px;background:var(--panel2);overflow:hidden}.tks .s i{display:block;height:100%;border-radius:5px}.tks b{text-align:right;font-weight:600}
 .st{display:block;color:var(--muted);font-size:12px}
 .hasonl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px;font-size:13px;color:var(--muted)}
@@ -160,7 +160,7 @@ td.sz,th.sz{text-align:right}
     <section class="kartya">
       <h2>Egyenleg <span id="eg-al">virtuális pénz</span></h2>
       <div class="egyenleg" id="egyenleg">50,00 $</div>
-      <div id="eg-valt" class="muted">Indulás: 50 $</div>
+      <div id="eg-valt" class="muted">Indulás: 10 000 $</div>
       <div class="hasonl" id="hasonl"></div>
       <svg id="gorbe" role="img" aria-label="Az egyenleg alakulása"></svg>
     </section>
@@ -202,7 +202,7 @@ td.sz,th.sz{text-align:right}
       <h2 style="margin-top:18px">Utolsó kötések</h2>
       <div id="stratok"></div>
       <div id="kotesek"><p class="ures">Még nem zárt le kötést.</p></div>
-      <p class="lab">A szaggatott vonal azt mutatja, mennyit érne az 50 $, ha az induláskor BTC-t vettél volna és csak tartod. <b>Kitörés:</b> veszünk, ha az ár a 20 órás csúcs fölé megy, emelkedő trendben. A stop 2 ATR-rel lejjebb indul, és követi az árat. <b>Esésvétel:</b> veszünk, ha a piac túl nagyot esett (RSI 35 alatt volt), és az ár az előző óra csúcsa fölé fordult. A cél másfélszer akkora, mint a kockázat, és legfeljebb 24 óráig tartjuk. <b>Mindkettő:</b> 1 órás gyertyák, csak vétel, tőkeáttétel nélkül, kötésenként 2% kockázat, egy pozíció legfeljebb 25%, egyszerre legfeljebb 3, a maradék kb. 25% tartalék. <b>Csere:</b> ha mind a 3 hely tele van, és erős új jel jön, eladjuk a leggyengébb pozíciót, ha már legalább 2 órája egy helyben áll; óránként legfeljebb egyet, naponta legfeljebb 4-et. További korlát: napi 6% veszteségkorlát. Díj és csúszás: 0,15% oldalanként. Az asztal valójában tőkeáttétel nélkül fut, a Tőkeáttéttel és a Mindent vagy semmit kártya csak kísérlet. Ez játék és tanulás, nem befektetési tanács.</p>
+      <p class="lab">A szaggatott vonal azt mutatja, mennyit érne a 10 000 $, ha az induláskor BTC-t vettél volna és csak tartod. <b>Kitörés:</b> veszünk, ha az ár a 20 órás csúcs fölé megy, emelkedő trendben. A stop 2 ATR-rel lejjebb indul, és követi az árat. <b>Esésvétel:</b> veszünk, ha a piac túl nagyot esett (RSI 35 alatt volt), és az ár az előző óra csúcsa fölé fordult. A cél másfélszer akkora, mint a kockázat, és legfeljebb 24 óráig tartjuk. <b>Mindkettő:</b> 1 órás gyertyák, csak vétel, tőkeáttétel nélkül, kötésenként 2% kockázat, egy pozíció legfeljebb 25%, egyszerre legfeljebb 3, a maradék kb. 25% tartalék. <b>Csere:</b> ha mind a 3 hely tele van, és erős új jel jön, eladjuk a leggyengébb pozíciót, ha már legalább 2 órája egy helyben áll; óránként legfeljebb egyet, naponta legfeljebb 4-et. További korlát: napi 6% veszteségkorlát. Díj és csúszás: 0,15% oldalanként. Az asztal valójában tőkeáttétel nélkül fut, a Tőkeáttéttel és a Mindent vagy semmit kártya csak kísérlet. Ez játék és tanulás, nem befektetési tanács.</p>
     </section>
   </div>
 </main>
@@ -224,7 +224,7 @@ const AGENSEK = [
   { id: "vegre",  nev: "Végrehajtó", tag: "VÉGRE",   szin: "#facc15", acc: "cap2" },
   { id: "fonok",  nev: "Főnök",      tag: "FŐNÖK",   szin: "#e2e8f0", acc: "crown" }];
 const AG = Object.fromEntries(AGENSEK.map(a => [a.id, a]));
-const KEZDO = 50;
+const KEZDO = 10000, FOG_KEZDO = 50;
 const SZERVER = "https://befektetesi-seged.magyarmaate.workers.dev";
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -239,7 +239,7 @@ const tarol = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 
 // Az ügynökök a Cloudflare-en dolgoznak (worker.js); ez az oldal csak megjeleníti az állapotukat.
 const URES = { keszpenz: KEZDO, pozik: [], kotesek: [], naplo: [], gorbe: [], elemzes: null, megb: [], indulas: Date.now(), arak: {}, fal: {}, utolsoKor: [], kor: 0 };
-let A = tolt("asztal-cf50", null) || URES;
+let A = tolt("asztal-cf10k", null) || URES;
 let ARAK = A.arak || {}, GY = {};
 let fut = false, aktiv = null, buborek = "", jatszik = false, utolsoLatott = A.kor || 0;
 const MEGB_ALL = tolt("asztal-megb-all", {});
@@ -251,7 +251,7 @@ const egyenleg = () => A.keszpenz + A.pozik.reduce((s, p) => s + p.db * (ar(p.k)
 function atvesz(uj) {
   if (typeof uj?.keszpenz !== "number") throw new Error("hibás adat");
   A = uj; ARAK = A.arak || {}; falBe();
-  tarol("asztal-cf50", A);
+  tarol("asztal-cf10k", A);
   betoltve = true;
   if (!jatszik) nyugalom();
   mindent();
@@ -345,7 +345,7 @@ function tkRajz() {
   const T = A.tk, eg = egyenleg();
   if (!T) { $("tk").innerHTML = `<p class="ures">A következő körrel indul.</p>`; return; }
   const e = T.ertek ?? T.kp, v = e / KEZDO - 1, r = eg / KEZDO - 1;
-  $("tk").innerHTML = `<p class="muted" style="margin:0;font-size:14px">Ugyanezek a kötések, csak ${T.x}-szeres tőkeáttétellel, ${KEZDO} $-ról indulva.</p>
+  $("tk").innerHTML = `<p class="muted" style="margin:0;font-size:14px">Ugyanezek a kötések, csak ${T.x}-szeres tőkeáttétellel, ${szam(KEZDO, 0)} $-ról indulva.</p>
     <div class="hasonl"><div>Most így állsz<b>${esc(usd(eg))}</b><span class="${r >= 0 ? "up" : "down"}">${esc(szaz(r))}</span></div>
     <div>${T.x}×-essel<b>${T.nulla ? "0 $" : esc(usd(e))}</b><span class="${v >= 0 ? "up" : "down"}">${esc(szaz(v))}</span></div>
     <div>Mélypont<b>${esc(usd(T.min))}</b><span>${T.likvid} kényszerzár</span></div>
@@ -354,15 +354,15 @@ function tkRajz() {
 function tesztRajz() {
   if (!TESZT) { $("tk-teszt").innerHTML = `<p class="lab">${tesztHiba ? "Az elmúlt hónap számítását most nem sikerült letölteni." : "Az elmúlt hónap kiszámolása…"}</p>`; return; }
   const E = TESZT.egesz, nap = Math.round((TESZT.ig - TESZT.tol) / 864e5), sorok = [["Tőkeáttétel nélkül", E.csere], ["5×-össel", E.tk5], ["10×-essel", E.tk10]];
-  $("tk-teszt").innerHTML = `<h3 style="font:600 15px Inter,system-ui,sans-serif;margin:16px 0 4px">Ha ${nap} napja kezdted volna ${KEZDO} $-ral</h3>` + sorok.map(([nev, x]) => { const p = KEZDO * (1 + x.hozam);
-    return `<div class="tks"><span>${nev}</span><div class="s"><i style="width:${Math.max(0.5, Math.min(100, 100 * p / Math.max(KEZDO, ...sorok.map(q => KEZDO * (1 + q[1].hozam))))).toFixed(1)}%;background:${x.hozam >= 0 ? "var(--up)" : "var(--down)"}"></i></div><b>${esc(x.nulla ? "0 $" : usd(p))}</b></div>`; }).join("")
+  $("tk-teszt").innerHTML = `<h3 style="font:600 15px Inter,system-ui,sans-serif;margin:16px 0 4px">Ha ${nap} napja kezdted volna ${szam(KEZDO, 0)} $-ral</h3>` + sorok.map(([nev, x]) => { const p = KEZDO * (1 + x.hozam);
+    return `<div class="tks"><span>${nev}</span><div class="s"><i style="width:${Math.max(0.5, Math.min(100, 100 * p / Math.max(KEZDO, ...sorok.map(q => KEZDO * (1 + q[1].hozam))))).toFixed(1)}%;background:${x.hozam >= 0 ? "var(--up)" : "var(--down)"}"></i></div><b>${esc(x.nulla ? "0 $" : szam(p, 0) + " $")}</b></div>`; }).join("")
     + `<p class="lab">Valódi árakon, utólag számolva, a mostani szabályokkal. A tőkeáttétel a nyereséget és a veszteséget is felszorozza, a díjakat is. A kölcsön díját 8 óránként 0,01%-nak vettük, a brókered ennél drágább is lehet.</p>`;
 }
 function fogRajz() {
   const F = A.fog;
   if (!F) { $("fog").innerHTML = `<p class="ures">A következő körrel indul.</p>`; return; }
-  const e = F.ertek ?? F.kp, v = e / KEZDO - 1, p = F.poz, most = p && (A.arak?.[p.k]?.ar ?? p.be), m = p ? (most / p.be - 1) * 100 : 0;
-  $("fog").innerHTML = `<p class="muted" style="margin:0;font-size:14px">Egyszerre egy 10 $-os tét 10×-es tőkeáttétellel. Ha bejön, +2 $, ha nem, −10 $.</p>
+  const e = F.ertek ?? F.kp, v = e / FOG_KEZDO - 1, p = F.poz, most = p && (A.arak?.[p.k]?.ar ?? p.be), m = p ? (most / p.be - 1) * 100 : 0;
+  $("fog").innerHTML = `<p class="muted" style="margin:0;font-size:14px">50 $-ról indul, egyszerre egy 10 $-os tét 10×-es tőkeáttétellel. Ha bejön, +2 $, ha nem, −10 $.</p>
     <div class="hasonl"><div>Itt tart<b>${esc(usd(e))}</b><span class="${v >= 0 ? "up" : "down"}">${esc(szaz(v))}</span></div>
     <div>Bejött<b>${F.nyert}</b><span>+2 $/db</span></div><div>Elbukott<b>${F.bukott}</b><span>−10 $/db</span></div></div>
     <p style="margin:12px 0 0;font-size:14px">${p ? `Most fut: <b>${esc(p.k)}</b>, ${esc(szaz(m / 100))} a belépő óta. Nyer +2,3%-nál, bukik −9,7%-nál.` : F.kp < 10 ? "Elfogyott a pénz, 10 $-os tétre már nem telik." : "Most nincs tét, a következő vételi jelre vár."}</p>`;
@@ -392,7 +392,7 @@ function szalagRajz() {
 function egyenlegRajz() {
   const eg = egyenleg(), v = eg / KEZDO - 1;
   $("egyenleg").textContent = usd(eg);
-  $("eg-valt").innerHTML = `<span class="${v >= 0 ? "up" : "down"}">${esc(szaz(v))}</span> az induló ${KEZDO} $-hoz képest · készpénz ${esc(usd(A.keszpenz))}`;
+  $("eg-valt").innerHTML = `<span class="${v >= 0 ? "up" : "down"}">${esc(szaz(v))}</span> az induló ${szam(KEZDO, 0)} $-hoz képest · készpénz ${esc(usd(A.keszpenz))}`;
   const tart = A.bench && ar("BTC") ? ar("BTC") / A.bench.btc - 1 : null, nap = Math.max(0, (Date.now() - A.indulas) / 864e5);
   const kul = tart == null ? null : (v - tart);
   $("hasonl").innerHTML = `<div>Asztal<b class="${v >= 0 ? "up" : "down"}">${esc(szaz(v))}</b></div>

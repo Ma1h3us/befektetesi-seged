@@ -22,7 +22,7 @@ const PIACOK = [
   { k: "XAU", nev: "Arany/USD", kr: "PAXGUSD", kulcs: ["PAXGUSD"] },
   { k: "EUR", nev: "EUR/USD", fx: true }];
 // Bátrabb tesztbeállítás: 1 órás gyertyák, 2% kockázat, legfeljebb 3 pozíció, egyenként 25%; a maradék kb. 25% tartalék.
-const KEZDO = 50,   // induló virtuális pénz dollárban: akkora, amekkorával élesben is indulna
+const KEZDO = 10000,   // induló virtuális pénz dollárban
    DIJ = 0.0015, KOCKAZAT = 0.02, MAX_POZ = 3, MAX_SULY = 0.25, NAPI_LIMIT = 0.06;
 // Esésvétel: visszapattanásra játszik, fix céllal, szoros stoppal, legfeljebb egy napig tartja.
 const ESES_RSI = 35, ESES_CEL_R = 1.5, ESES_MAX_ORA = 24, ESES_SZUNET_ORA = 3;
@@ -31,7 +31,7 @@ const CSERE_PONT = 65, CSERE_MAX_R = 0.3, CSERE_MIN_ORA = 2, CSERE_SZUNET_ORA = 
 // "Mi lett volna, ha": ugyanezek a kötések tőkeáttétellel, csak papíron. A kölcsön díja 8 óránként 0,01%.
 const TK = 10, TK_KAMAT_ORA = 0.0001 / 8, TK_NULLA = 0.01;
 // "Mindent vagy semmit" fogadás, csak papíron: 10 $ tét 10×-es tőkeáttétellel, siker +2 $, bukás −10 $ (díjakkal együtt).
-const FOG = { tet: 10, nyer: 2, x: 10 };
+const FOG = { kezdo: 50, tet: 10, nyer: 2, x: 10 };
 const fogSzint = (be, nyer = FOG.nyer, veszt = FOG.tet) => { const d = 2 * DIJ, m = FOG.tet * FOG.x; return { cel: be * (1 + nyer / m + d), buko: be * (1 - veszt / m + d) }; };
 const GYERTYA_PERC = 5, GYERTYA_KORONKENT = 4, KEZI_SZUNET_MP = 20;
 
@@ -343,7 +343,7 @@ function tkFrissit(A, ar) {
 
 // ---------- mindent vagy semmit ----------
 function fogFrissit(A, ar) {
-  const t = Date.now(), F = A.fog = A.fog || { kp: KEZDO, poz: null, nyert: 0, bukott: 0, lista: [], latott: A.pozik.map(p => p.k + p.t), indult: t };
+  const t = Date.now(), F = A.fog = A.fog || { kp: FOG.kezdo, poz: null, nyert: 0, bukott: 0, lista: [], latott: A.pozik.map(p => p.k + p.t), indult: t };
   if (F.poz) {
     const most = ar(F.poz.k), z = fogSzint(F.poz.be), jo = most >= z.cel, rossz = most != null && most <= z.buko;
     if (jo || rossz) {
@@ -375,7 +375,7 @@ function fogTeszt(adat, nyer, veszt) {
     }
   }
   jelek.sort((a, b) => a.t - b.t);
-  const szabad = {}; let nyert = 0, bukott = 0, nyitva = 0, vege = 0, kp = KEZDO, jn = 0, jb = 0, min = KEZDO, max = KEZDO;
+  const szabad = {}; let nyert = 0, bukott = 0, nyitva = 0, vege = 0, kp = FOG.kezdo, jn = 0, jb = 0, min = FOG.kezdo, max = FOG.kezdo;
   for (const j of jelek) {
     if (!(szabad[j.k] > j.t)) { szabad[j.k] = j.v || Infinity; j.e > 0 ? nyert++ : j.e < 0 ? bukott++ : nyitva++; }
     if (vege <= j.t && kp >= veszt) { vege = j.v || Infinity; kp += j.e; j.e > 0 ? jn++ : j.e < 0 && jb++; min = Math.min(min, kp); max = Math.max(max, kp); }
@@ -560,7 +560,7 @@ function atmeretez(A) {
   for (const e of Object.values(A.strat || {})) e.pnl *= q;
   A.gorbe = A.gorbe.map(([t, a, b]) => [t, +(a * q).toPrecision(7), +(b * q).toPrecision(7)]);
   if (A.napKezd) A.napKezd *= q;
-  delete A.tk; delete A.fog;
+  if (A.tk) { for (const m of ["kp", "min", "max", "ertek"]) A.tk[m] *= q; for (const p of A.tk.poz) p.db *= q; }   // a 10 $-os fogadás külön játék, az marad
   A.kezdo = KEZDO;
   A.naplo.unshift({ t: Date.now(), ag: "fonok", msg: `Átálltunk ${szam(regi, 0)} $-ról ${szam(KEZDO, 0)} $-ra. Minden összeget arányosan átszámoltam, a százalékok nem változtak. A korábbi sorokban még a régi összegek vannak.` });
   return true;
