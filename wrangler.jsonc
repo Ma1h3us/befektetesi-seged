@@ -6,6 +6,7 @@
   "workers_dev": true,
   "triggers": { "crons": ["* * * * *"] },
   "durable_objects": { "bindings": [{ "name": "ASZTAL", "class_name": "Asztal" }] },
+  "ai": { "binding": "AI" },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Asztal"] }],
   "observability": { "enabled": true }
 }
