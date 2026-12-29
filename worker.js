@@ -502,6 +502,15 @@ async function kiserlet() {
   const PER = 8, adat = {}, ossz = { ar: {} };
   for (const k of ["BTC", "ETH", "SOL", "XRP", "LTC"]) {
     let b = [], veg = Date.now();
+    if (ossz.forras !== "coinbase") try { await json(`https://data-api.binance.vision/api/v3/klines?symbol=${k}USDT&interval=4h&limit=1`); ossz.forras = "binance"; }
+    catch (e) { ossz.forras = "coinbase"; ossz.miert = String(e.message); }
+    if (ossz.forras === "coinbase") {
+      for (let q = 0; q < PER; q++) {
+        const j = await json(`https://api.exchange.coinbase.com/products/${k}-USD/candles?granularity=21600&start=${new Date(veg - 300 * 21600e3).toISOString()}&end=${new Date(veg).toISOString()}`);
+        b = [...j.map(r => ({ t: r[0] * 1000, l: +r[1], h: +r[2], o: +r[3], c: +r[4] })).reverse(), ...b]; veg = veg - 301 * 21600e3; await varj(150);
+      }
+      adat[k] = b.slice(0, -1); continue;
+    }
     for (let q = 0; q < PER; q++) {
       const j = await json(`https://data-api.binance.vision/api/v3/klines?symbol=${k}USDT&interval=4h&limit=1000&endTime=${veg}`);
       if (!j.length) break;
@@ -571,7 +580,7 @@ export class Asztal {
       }
       return Response.json(v);
     }
-    if (ut === "/kiserlet") { this.kis = this.kis || kiserlet(); try { return Response.json(await this.kis); } catch (e) { this.kis = null; throw e; } }
+    if (ut === "/kiserlet") { this.kis = this.kis || kiserlet(); try { return Response.json(await this.kis); } catch (e) { this.kis = null; return Response.json({ hiba: String(e?.message || e) }); } }
     const A = await this.tar.get("allapot");
     return A ? Response.json(A) : Response.json({ uzenet: "Az első kör még nem futott le." }, { status: 404 });
   }
