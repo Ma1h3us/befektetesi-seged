@@ -473,12 +473,12 @@ function jelSzabaly(nev, z, g) {
     return s20 > s50 && z.at(-1).c > s50 && r < 45 ? { be, tav: 1.5 * at } : null; }
   return { be: g.o, tav: 2 * at };   // "vak": 12 gyertyánként ok nélkül, viszonyításnak
 }
-function jelLista(b, nev) {
+function jelLista(b, nev, tr = 200) {
   const ki = [];
-  for (let i = 210; i < b.length - 1; i++) {
+  for (let i = tr + 10; i < b.length - 1; i++) {
     if (nev === "vak" && i % 12) continue;
-    const z = b.slice(i - 200, i), j = jelSzabaly(nev, z.slice(-80), b[i]); if (!j || !(j.tav > 0)) continue;
-    ki.push({ i, ...j, trend: j.be > sma(z.map(x => x.c), 200) });
+    const z = b.slice(i - tr, i), j = jelSzabaly(nev, z.slice(-80), b[i]); if (!j || !(j.tav > 0)) continue;
+    ki.push({ i, ...j, trend: j.be > sma(z.map(x => x.c), tr) });
   }
   return ki;
 }
@@ -497,28 +497,24 @@ function kiserletFut(b, jelek, cel, maxGy) {
   }
   return ki;
 }
-// Évekre visszamenő 4 órás gyertyák a Binance nyilvános adattárából.
 async function kiserlet() {
-  const PER = 8, adat = {}, ossz = { ar: {} };
-  const lassan = async url => { for (let q = 0; ; q++) { await varj(1200); try { return await json(url); } catch (e) { if (q >= 2) throw new Error("coinbase " + e.message); await varj(6000); } } };
-  for (const k of ["BTC", "ETH", "SOL", "XRP", "LTC"]) {   // 6 órás gyertyák, kb. 20 hónap
-    let b = [], veg = Math.floor(Date.now() / 21600e3) * 21600e3;
-    for (let q = 0; q < PER; q++) {
-      const j = await lassan(`https://api.exchange.coinbase.com/products/${k}-USD/candles?granularity=21600&start=${new Date(veg - 299 * 21600e3).toISOString()}&end=${new Date(veg).toISOString()}`);
-      b = [...j.map(r => ({ t: r[0] * 1000, l: +r[1], h: +r[2], o: +r[3], c: +r[4] })).reverse(), ...b]; veg -= 300 * 21600e3;
+  const ossz = {}, at = a => a.length ? +(a.reduce((s, x) => s + x[1], 0) / a.length).toFixed(2) : null;
+  for (const [perc, tr, maxGy] of [[1440, 100, 20], [240, 200, 48]]) {
+    const adat = {};
+    for (const m of PIACOK.filter(x => x.kr)) {
+      const j = await json(`${KRAKEN}/OHLC?pair=${m.kr}&interval=${perc}`), kulcs = Object.keys(j.result).find(k => k !== "last");
+      adat[m.k] = j.result[kulcs].slice(0, -1).map(r => ({ t: r[0] * 1000, o: +r[1], h: +r[2], l: +r[3], c: +r[4] })); await varj(800);
     }
-    adat[k] = b.filter((x, i) => !i || x.t > b[i - 1].t).slice(0, -1);
-  }
-  ossz.db = adat.BTC.length; ossz.tol = new Date(adat.BTC[210].t).toISOString().slice(0, 10);
-  const ev = t => { const d = new Date(t); return d.getUTCFullYear() + "/" + (Math.floor(d.getUTCMonth() / 3) + 1); }, evek = [...new Set(adat.BTC.slice(210).map(x => ev(x.t)))];
-  for (const e of evek) { const x = adat.BTC.filter(y => ev(y.t) === e); ossz.ar[e] = +(x.at(-1).c / x[0].o - 1).toFixed(2); }
-  const at = a => a.length ? +(a.reduce((s, x) => s + x[1], 0) / a.length).toFixed(2) : null;
-  for (const irany of ["fel", "le"]) for (const nev of ["kitores", "eses", "huzas", "vak"]) {
-    const sorok = Object.values(adat).map(b => irany === "fel" ? b : b.map(x => ({ t: x.t, o: 1 / x.o, h: 1 / x.l, l: 1 / x.h, c: 1 / x.c })));
-    const jl = sorok.map(b => jelLista(b, nev));
-    for (const sz of ["mind", "trend", "ellen"]) for (const cel of [1.5, 3]) {
-      const e = sorok.flatMap((b, i) => kiserletFut(b, jl[i].filter(j => sz === "mind" || j.trend === (sz === "trend")), cel, 48));
-      ossz[`${irany} ${nev} ${sz} ${cel}`] = [e.length, Math.round(100 * e.filter(x => x[1] > 0).length / (e.length || 1)) + "%", at(e), "|", ...evek.map(y => at(e.filter(x => ev(x[0]) === y)))].join(" ");
+    const B = adat.BTC.slice(tr + 10), t0 = B[0].t, t1 = B.at(-1).t, NEGY = 4, ev = t => Math.min(NEGY - 1, Math.floor(NEGY * (t - t0) / (t1 - t0 + 1)));
+    const O = ossz[perc] = { tol: new Date(t0).toISOString().slice(0, 10), nap: Math.round((t1 - t0) / 864e5),
+      btc: [0, 1, 2, 3].map(q => { const x = B.filter(y => ev(y.t) === q); return +(x.at(-1).c / x[0].o - 1).toFixed(2); }).join(" ") };
+    for (const irany of ["fel", "le"]) for (const nev of ["kitores", "eses", "huzas", "vak"]) {
+      const sorok = Object.values(adat).map(b => irany === "fel" ? b : b.map(x => ({ t: x.t, o: 1 / x.o, h: 1 / x.l, l: 1 / x.h, c: 1 / x.c })));
+      const jl = sorok.map(b => jelLista(b, nev, tr));
+      for (const sz of ["mind", "trend", "ellen"]) for (const cel of [1.5, 3]) {
+        const e = sorok.flatMap((b, i) => kiserletFut(b, jl[i].filter(j => sz === "mind" || j.trend === (sz === "trend")), cel, maxGy)).filter(x => x[0] >= t0);
+        O[`${irany} ${nev} ${sz} ${cel}`] = [e.length, Math.round(100 * e.filter(x => x[1] > 0).length / (e.length || 1)) + "%", at(e), "|", ...[0, 1, 2, 3].map(q => at(e.filter(x => ev(x[0]) === q)))].join(" ");
+      }
     }
   }
   return ossz;
