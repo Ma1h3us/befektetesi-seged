@@ -473,11 +473,19 @@ function jelSzabaly(nev, z, g) {
     return s20 > s50 && z.at(-1).c > s50 && r < 45 ? { be, tav: 1.5 * at } : null; }
   return { be: g.o, tav: 2 * at };   // "vak": 12 gyertyánként ok nélkül, viszonyításnak
 }
-function kiserletFut(b, nev, cel, maxGy) {
+function jelLista(b, nev) {
+  const ki = [];
+  for (let i = 210; i < b.length - 1; i++) {
+    if (nev === "vak" && i % 12) continue;
+    const z = b.slice(i - 200, i), j = jelSzabaly(nev, z.slice(-80), b[i]); if (!j || !(j.tav > 0)) continue;
+    ki.push({ i, ...j, trend: j.be > sma(z.map(x => x.c), 200) });
+  }
+  return ki;
+}
+function kiserletFut(b, jelek, cel, maxGy) {
   const ki = []; let szabad = 0;
-  for (let i = 60; i < b.length - 1; i++) {
-    if (i < szabad || (nev === "vak" && i % 12)) continue;
-    const j = jelSzabaly(nev, b.slice(Math.max(0, i - 199), i), b[i]); if (!j || !(j.tav > 0)) continue;
+  for (const j of jelek) {
+    const i = j.i; if (i < szabad) continue;
     const dij = 2 * DIJ * j.be / j.tav; let r = null, n = i + 1;
     if (b[i].l <= j.be - j.tav && b[i].c < j.be) r = -1;
     for (; r === null && n < b.length; n++) {
@@ -489,20 +497,27 @@ function kiserletFut(b, nev, cel, maxGy) {
   }
   return ki;
 }
+// Évekre visszamenő 4 órás gyertyák a Binance nyilvános adattárából.
 async function kiserlet() {
-  const ossz = {};
-  for (const perc of [60, 240]) {
-    const adat = {};
-    for (const m of PIACOK.filter(x => x.kr)) {
-      const j = await json(`${KRAKEN}/OHLC?pair=${m.kr}&interval=${perc}`), kulcs = Object.keys(j.result).find(k => k !== "last");
-      adat[m.k] = j.result[kulcs].slice(0, -1).map(r => ({ t: r[0] * 1000, o: +r[1], h: +r[2], l: +r[3], c: +r[4] })); await varj(700);
+  const PER = 8, adat = {}, ossz = { ar: {} };
+  for (const k of ["BTC", "ETH", "SOL", "XRP", "LTC"]) {
+    let b = [], veg = Date.now();
+    for (let q = 0; q < PER; q++) {
+      const j = await json(`https://data-api.binance.vision/api/v3/klines?symbol=${k}USDT&interval=4h&limit=1000&endTime=${veg}`);
+      if (!j.length) break;
+      b = [...j.map(r => ({ t: r[0], o: +r[1], h: +r[2], l: +r[3], c: +r[4] })), ...b]; veg = j[0][0] - 1;
     }
-    const t0 = adat.BTC[60].t, t1 = adat.BTC.at(-1).t, kozep = (t0 + t1) / 2;
-    ossz[perc] = { nap: Math.round((t1 - t0) / 864e5), btc: +(adat.BTC.at(-1).c / adat.BTC[60].o - 1).toFixed(3) };
-    for (const irany of ["fel", "le"]) for (const nev of ["kitores", "eses", "huzas", "vak"]) for (const cel of [1, 1.5, 2, 3]) {
-      const e = Object.values(adat).flatMap(b => kiserletFut(irany === "fel" ? b : b.map(x => ({ t: x.t, o: 1 / x.o, h: 1 / x.l, l: 1 / x.h, c: 1 / x.c })), nev, cel, 48));
-      const at = a => a.length ? +(a.reduce((s, x) => s + x[1], 0) / a.length).toFixed(2) : null;
-      ossz[perc][`${irany} ${nev} ${cel}`] = [e.length, Math.round(100 * e.filter(x => x[1] > 0).length / (e.length || 1)), at(e), at(e.filter(x => x[0] < kozep)), at(e.filter(x => x[0] >= kozep))].join(" ");
+    adat[k] = b.slice(0, -1);
+  }
+  const ev = t => new Date(t).getUTCFullYear(), evek = [...new Set(adat.BTC.slice(210).map(x => ev(x.t)))];
+  for (const e of evek) { const x = adat.BTC.filter(y => ev(y.t) === e); ossz.ar[e] = +(x.at(-1).c / x[0].o - 1).toFixed(2); }
+  const at = a => a.length ? +(a.reduce((s, x) => s + x[1], 0) / a.length).toFixed(2) : null;
+  for (const irany of ["fel", "le"]) for (const nev of ["kitores", "eses", "huzas", "vak"]) {
+    const sorok = Object.values(adat).map(b => irany === "fel" ? b : b.map(x => ({ t: x.t, o: 1 / x.o, h: 1 / x.l, l: 1 / x.h, c: 1 / x.c })));
+    const jl = sorok.map(b => jelLista(b, nev));
+    for (const sz of ["mind", "trend", "ellen"]) for (const cel of [1.5, 3]) {
+      const e = sorok.flatMap((b, i) => kiserletFut(b, jl[i].filter(j => sz === "mind" || j.trend === (sz === "trend")), cel, 48));
+      ossz[`${irany} ${nev} ${sz} ${cel}`] = [e.length, Math.round(100 * e.filter(x => x[1] > 0).length / (e.length || 1)) + "%", at(e), "|", ...evek.map(y => at(e.filter(x => ev(x[0]) === y)))].join(" ");
     }
   }
   return ossz;
