@@ -462,6 +462,52 @@ async function visszateszt() {
     fog: { f2_10: fogTeszt(adat, 2, 10), f5_5: fogTeszt(adat, 5, 5), f10_10: fogTeszt(adat, 10, 10), f4_2: fogTeszt(adat, 4, 2), f10_5: fogTeszt(adat, 10, 5) } };
 }
 
+// ---------- KÍSÉRLET (ideiglenes): melyik jelzés jött be? ----------
+// Eredmény R-ben (1 R = a stopig kockáztatott pénz), díjak után; óvatosan: ha egy gyertyában a stop és a cél is benne van, stop.
+function jelSzabaly(nev, z, g) {
+  const at = atr(z), zc = z.map(x => x.c), s50 = sma(zc, 50), s20 = sma(zc, 20); if (!at || !s50) return null;
+  const elozo = z.at(-1).h;
+  if (nev === "kitores") { const cs = Math.max(...z.slice(-20).map(x => x.h)); const be = Math.max(g.o, cs * 1.0001); return g.h > cs && be > s50 ? { be, tav: 2 * at } : null; }
+  if (nev === "eses") { if (g.h <= elozo) return null; const be = Math.max(g.o, elozo * 1.0001), j = jelKeres(z, be).es; return j?.jo ? { be, tav: be - j.stop } : null; }
+  if (nev === "huzas") { if (g.h <= elozo) return null; const be = Math.max(g.o, elozo * 1.0001), r = Math.min(rsi(zc), rsi(zc.slice(0, -1)), rsi(zc.slice(0, -2)));
+    return s20 > s50 && z.at(-1).c > s50 && r < 45 ? { be, tav: 1.5 * at } : null; }
+  return { be: g.o, tav: 2 * at };   // "vak": 12 gyertyánként ok nélkül, viszonyításnak
+}
+function kiserletFut(b, nev, cel, maxGy) {
+  const ki = []; let szabad = 0;
+  for (let i = 60; i < b.length - 1; i++) {
+    if (i < szabad || (nev === "vak" && i % 12)) continue;
+    const j = jelSzabaly(nev, b.slice(Math.max(0, i - 199), i), b[i]); if (!j || !(j.tav > 0)) continue;
+    const dij = 2 * DIJ * j.be / j.tav; let r = null, n = i + 1;
+    if (b[i].l <= j.be - j.tav && b[i].c < j.be) r = -1;
+    for (; r === null && n < b.length; n++) {
+      if (b[n].l <= j.be - j.tav) r = -1; else if (b[n].h >= j.be + cel * j.tav) r = cel;
+      else if (n - i >= maxGy) r = (b[n].c - j.be) / j.tav;
+    }
+    if (r === null) break;
+    ki.push([b[i].t, r - dij]); szabad = n;
+  }
+  return ki;
+}
+async function kiserlet() {
+  const ossz = {};
+  for (const perc of [60, 240]) {
+    const adat = {};
+    for (const m of PIACOK.filter(x => x.kr)) {
+      const j = await json(`${KRAKEN}/OHLC?pair=${m.kr}&interval=${perc}`), kulcs = Object.keys(j.result).find(k => k !== "last");
+      adat[m.k] = j.result[kulcs].slice(0, -1).map(r => ({ t: r[0] * 1000, o: +r[1], h: +r[2], l: +r[3], c: +r[4] })); await varj(700);
+    }
+    const t0 = adat.BTC[60].t, t1 = adat.BTC.at(-1).t, kozep = (t0 + t1) / 2;
+    ossz[perc] = { nap: Math.round((t1 - t0) / 864e5), btc: +(adat.BTC.at(-1).c / adat.BTC[60].o - 1).toFixed(3) };
+    for (const irany of ["fel", "le"]) for (const nev of ["kitores", "eses", "huzas", "vak"]) for (const cel of [1, 1.5, 2, 3]) {
+      const e = Object.values(adat).flatMap(b => kiserletFut(irany === "fel" ? b : b.map(x => ({ t: x.t, o: 1 / x.o, h: 1 / x.l, l: 1 / x.h, c: 1 / x.c })), nev, cel, 48));
+      const at = a => a.length ? +(a.reduce((s, x) => s + x[1], 0) / a.length).toFixed(2) : null;
+      ossz[perc][`${irany} ${nev} ${cel}`] = [e.length, Math.round(100 * e.filter(x => x[1] > 0).length / (e.length || 1)), at(e), at(e.filter(x => x[0] < kozep)), at(e.filter(x => x[0] >= kozep))].join(" ");
+    }
+  }
+  return ossz;
+}
+
 // Ha megváltozott az induló összeg, a meglévő állást arányosan átszámolja: a futási idő, a pozíciók és a százalékok maradnak.
 function atmeretez(A) {
   const regi = A.kezdo || 10000, q = KEZDO / regi;
@@ -510,6 +556,7 @@ export class Asztal {
       }
       return Response.json(v);
     }
+    if (ut === "/kiserlet") { this.kis = this.kis || kiserlet(); try { return Response.json(await this.kis); } catch (e) { this.kis = null; throw e; } }
     const A = await this.tar.get("allapot");
     return A ? Response.json(A) : Response.json({ uzenet: "Az első kör még nem futott le." }, { status: 404 });
   }
@@ -527,6 +574,7 @@ export default {
     let v;
     if (keres.method === "GET" && ut === "/allapot.json") v = await asztal(env).fetch("https://asztal/allapot.json");
     else if (keres.method === "GET" && ut === "/teszt") v = await asztal(env).fetch("https://asztal/teszt");
+    else if (keres.method === "GET" && ut === "/kiserlet") v = await asztal(env).fetch("https://asztal/kiserlet");
     else if (keres.method === "POST" && ut === "/kor") v = await asztal(env).fetch("https://asztal/kor", { method: "POST" });
     else if (keres.method === "GET" && ut === "/") return new Response("Az AI kereskedőasztal szervere működik.", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
     else return new Response("Nincs ilyen oldal.", { status: 404, headers: FEJ });
