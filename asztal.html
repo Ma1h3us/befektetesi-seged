@@ -167,6 +167,11 @@ td.sz,th.sz{text-align:right}
       <div id="tk"></div>
       <div id="tk-teszt"></div>
     </section>
+    <section class="kartya" id="fog-kartya">
+      <h2>Mindent vagy semmit <span>csak papíron</span></h2>
+      <div id="fog"></div>
+      <div id="fog-teszt"></div>
+    </section>
     <section class="kartya">
       <h2>Mehet-e élesbe? <span id="proba-al">próbaidő</span></h2>
       <div id="proba"></div>
@@ -183,7 +188,7 @@ td.sz,th.sz{text-align:right}
       <h2 style="margin-top:18px">Utolsó kötések</h2>
       <div id="stratok"></div>
       <div id="kotesek"><p class="ures">Még nem zárt le kötést.</p></div>
-      <p class="lab">A szaggatott vonal azt mutatja, mennyit érne az 50 $, ha az induláskor BTC-t vettél volna és csak tartod. <b>Kitörés:</b> veszünk, ha az ár a 20 órás csúcs fölé megy, emelkedő trendben. A stop 2 ATR-rel lejjebb indul, és követi az árat. <b>Esésvétel:</b> veszünk, ha a piac túl nagyot esett (RSI 35 alatt volt), és az ár az előző óra csúcsa fölé fordult. A cél másfélszer akkora, mint a kockázat, és legfeljebb 24 óráig tartjuk. <b>Mindkettő:</b> 1 órás gyertyák, csak vétel, tőkeáttétel nélkül, kötésenként 2% kockázat, egy pozíció legfeljebb 25%, egyszerre legfeljebb 3, a maradék kb. 25% tartalék. <b>Csere:</b> ha mind a 3 hely tele van, és erős új jel jön, eladjuk a leggyengébb pozíciót, ha már legalább 2 órája egy helyben áll; óránként legfeljebb egyet, naponta legfeljebb 4-et. További korlát: napi 6% veszteségkorlát. Díj és csúszás: 0,15% oldalanként. Az asztal valójában tőkeáttétel nélkül fut, a 10×-es kártya csak összehasonlítás. Ez játék és tanulás, nem befektetési tanács.</p>
+      <p class="lab">A szaggatott vonal azt mutatja, mennyit érne az 50 $, ha az induláskor BTC-t vettél volna és csak tartod. <b>Kitörés:</b> veszünk, ha az ár a 20 órás csúcs fölé megy, emelkedő trendben. A stop 2 ATR-rel lejjebb indul, és követi az árat. <b>Esésvétel:</b> veszünk, ha a piac túl nagyot esett (RSI 35 alatt volt), és az ár az előző óra csúcsa fölé fordult. A cél másfélszer akkora, mint a kockázat, és legfeljebb 24 óráig tartjuk. <b>Mindkettő:</b> 1 órás gyertyák, csak vétel, tőkeáttétel nélkül, kötésenként 2% kockázat, egy pozíció legfeljebb 25%, egyszerre legfeljebb 3, a maradék kb. 25% tartalék. <b>Csere:</b> ha mind a 3 hely tele van, és erős új jel jön, eladjuk a leggyengébb pozíciót, ha már legalább 2 órája egy helyben áll; óránként legfeljebb egyet, naponta legfeljebb 4-et. További korlát: napi 6% veszteségkorlát. Díj és csúszás: 0,15% oldalanként. Az asztal valójában tőkeáttétel nélkül fut, a Tőkeáttéttel és a Mindent vagy semmit kártya csak kísérlet. Ez játék és tanulás, nem befektetési tanács.</p>
     </section>
   </div>
 </main>
@@ -291,11 +296,28 @@ function tesztRajz() {
     return `<div class="tks"><span>${nev}</span><div class="s"><i style="width:${Math.max(0.5, Math.min(100, 100 * p / Math.max(KEZDO, ...sorok.map(q => KEZDO * (1 + q[1].hozam))))).toFixed(1)}%;background:${x.hozam >= 0 ? "var(--up)" : "var(--down)"}"></i></div><b>${esc(x.nulla ? "0 $" : usd(p))}</b></div>`; }).join("")
     + `<p class="lab">Valódi árakon, utólag számolva, a mostani szabályokkal. A tőkeáttétel a nyereséget és a veszteséget is felszorozza, a díjakat is. A kölcsön díját 8 óránként 0,01%-nak vettük, a brókered ennél drágább is lehet.</p>`;
 }
+function fogRajz() {
+  const F = A.fog;
+  if (!F) { $("fog").innerHTML = `<p class="ures">A következő körrel indul.</p>`; return; }
+  const e = F.ertek ?? F.kp, v = e / KEZDO - 1, p = F.poz, most = p && (A.arak?.[p.k]?.ar ?? p.be), m = p ? (most / p.be - 1) * 100 : 0;
+  $("fog").innerHTML = `<p class="muted" style="margin:0;font-size:14px">Egyszerre egy 10 $-os tét 10×-es tőkeáttétellel. Ha bejön, +2 $, ha nem, −10 $.</p>
+    <div class="hasonl"><div>Itt tart<b>${esc(usd(e))}</b><span class="${v >= 0 ? "up" : "down"}">${esc(szaz(v))}</span></div>
+    <div>Bejött<b>${F.nyert}</b><span>+2 $/db</span></div><div>Elbukott<b>${F.bukott}</b><span>−10 $/db</span></div></div>
+    <p style="margin:12px 0 0;font-size:14px">${p ? `Most fut: <b>${esc(p.k)}</b>, ${esc(szaz(m / 100))} a belépő óta. Nyer +2,3%-nál, bukik −9,7%-nál.` : F.kp < 10 ? "Elfogyott a pénz, 10 $-os tétre már nem telik." : "Most nincs tét, a következő vételi jelre vár."}</p>`;
+}
+function fogTesztRajz() {
+  const f = TESZT?.fog?.f2_10; if (!f) { $("fog-teszt").innerHTML = ""; return; }
+  const o = f.osszes, n = o.nyert + o.bukott, egy = 2 * o.nyert - 10 * o.bukott, arany = 100 * o.nyert / n, nap = Math.round((TESZT.ig - TESZT.tol) / 864e5);
+  $("fog-teszt").innerHTML = `<h3 style="font:600 15px Inter,system-ui,sans-serif;margin:16px 0 4px">Az elmúlt ${nap} napban ${n} ilyen tét zárult le</h3>
+    <div class="tks"><span>Bejött</span><div class="s"><i style="width:${arany.toFixed(1)}%;background:var(--accent,#7aa2ff)"></i></div><b>${arany.toFixed(0)}%</b></div>
+    <div class="tks"><span>Nullához kell</span><div class="s"><i style="width:83.3%;background:var(--muted,#8b93b8)"></i></div><b>83%</b></div>
+    <p class="lab">${o.nyert} × 2 $ nyereség és ${o.bukott} × 10 $ veszteség, összesen ${esc(usd(egy))}. Itt minden jelre külön tét ment. Ha 50 $-ról indulva egyszerre csak egy fut, ${esc(usd(f.jatek.veg))} lett volna belőle. Órás árakból utólag számolva, a díjakkal együtt.</p>`;
+}
 async function tesztLe() {
   try { const r = await fetch(SZERVER + "/teszt"); if (!r.ok) throw 0; const j = await r.json(); if (!j.egesz?.tk10) throw 0; TESZT = j; } catch { tesztHiba = true; }
-  tesztRajz();
+  tesztRajz(); fogTesztRajz();
 }
-function mindent() { tkRajz(); naploRajz(); elemzesRajz(); egyenlegRajz(); pozRajz(); szalagRajz(); grafRajz(); probaRajz(); megbRajz(); allapotJel(); }
+function mindent() { tkRajz(); fogRajz(); naploRajz(); elemzesRajz(); egyenlegRajz(); pozRajz(); szalagRajz(); grafRajz(); probaRajz(); megbRajz(); allapotJel(); }
 
 // ---------- jobb oldal ----------
 function szalagRajz() {
