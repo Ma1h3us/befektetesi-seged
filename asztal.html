@@ -120,6 +120,12 @@ td.sz,th.sz{text-align:right}
 .keret{display:grid;grid-template-columns:minmax(0,1fr) 9em;gap:10px;align-items:center;margin-bottom:12px}
 .keret label{font-size:14px;color:var(--muted)}
 .keret input{min-height:44px;font:16px Inter;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:0 12px;text-align:right}
+.jelfej{display:flex;gap:10px;align-items:end;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
+.jelfej .keret{margin:0}
+#ert{background:var(--accent);border-color:var(--accent);color:#1a0410}#ert.be{background:var(--panel2);border-color:var(--line);color:var(--ink)}
+.jelsor{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:10px 0 0;font-size:15px;font-variant-numeric:tabular-nums}
+.jelsor dt{color:var(--muted)}.jelsor dd{margin:0;text-align:right;font-weight:600}
+.megb .fej2 .tip{min-width:0}
 .megb{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--panel2)}
 .megb.uj{border-color:var(--accent)}
 .megb .fej2{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
@@ -134,6 +140,14 @@ td.sz,th.sz{text-align:right}
   <div class="bal">
   <section class="iroda" aria-label="Az iroda: nyolc ügynök az asztaloknál">
     <canvas id="iroda" width="960" height="800"></canvas>
+  </section>
+  <section class="kartya" id="jel-kartya">
+    <h2>Jelzések <span id="jel-al">figyelnek</span></h2>
+    <div class="jelfej"><div class="keret"><label for="keret2">Keretem (€)</label><input id="keret2" inputmode="decimal" autocomplete="off" placeholder="50"></div>
+    <button type="button" id="ert">Értesítést kérek</button></div>
+    <p class="lab" id="ert-szoveg" role="status" hidden></p>
+    <div id="jelek"><p class="ures">Betöltés…</p></div>
+    <div id="jel-mult"></div>
   </section>
   <section class="kartya" id="graf-kartya">
     <h2><span class="gnev" id="graf-nev">Grafikon</span> <span id="graf-ar"></span></h2>
@@ -277,6 +291,54 @@ function allapotJel(s, hiba) {
     : `Az utolsó kör ${ido(A.frissitve)}-kor volt, azóta nem jött új.`;
 }
 const STRAT = { kitores: "Kitörés", eses: "Esésvétel" }, stratNev = x => STRAT[x.strat || "kitores"];
+// ---------- jelzések ----------
+const JEL_VEGE = { cel: "elérte a célt", stop: "elérte a stopot", lejart: "20 nap után lejárt" };
+const jelTet = j => { const k = keret() || 50, st = Math.abs(j.stop / j.be - 1); return Math.min(k * 0.25, k * 0.02 / st); };   // legfeljebb a keret negyede, és a stopnál legfeljebb a keret kb. 2%-a a veszteség
+const nap2 = t => new Date(t).toLocaleDateString("hu-HU", { month: "short", day: "numeric" }) + " " + ido(t);
+function jelRajz() {
+  const J = A.jelz, T = A.jelteszt;
+  if (!J) { $("jelek").innerHTML = `<p class="ures">A csapat most tölti le a napi árakat, pár perc és indul.</p>`; return; }
+  $("jel-al").textContent = J.elo.length ? `${J.elo.length} él` : "figyelnek";
+  $("jelek").innerHTML = !J.elo.length ? `<p class="ures">Most nincs belépő. 11 piacot néznek percenként, és szólnak, ha valamelyik áttöri a 20 napos csúcsát vagy mélypontját.</p>` : J.elo.map(j => {
+    const m = PIACOK.find(x => x.k === j.k), p = ar(j.k) ?? j.be, tet = jelTet(j), most = j.ir * (p / j.be - 1), d = 0.003;
+    const nyer = tet * (Math.abs(j.cel / j.be - 1) - d), veszt = tet * (Math.abs(j.stop / j.be - 1) + d), keso = (p - j.kesobb) * j.ir > 0, regi = Date.now() - j.t > 864e5;
+    return `<div class="megb ${!keso && !regi ? "uj" : ""}"><div class="fej2"><span class="tip ${j.ir > 0 ? "v" : "e"}">${j.ir > 0 ? "VÉTEL" : "ELADÁS"} · ${esc(m.nev)}</span><span class="allapot">${esc(nap2(j.t))}</span></div>
+      ${j.ir < 0 ? `<p style="margin:4px 0 0;font-size:14px" class="muted">Esésre megy. Csak olyan brókernél lehet, ahol esésre is fogadhatsz.</p>` : ""}
+      <dl class="jelsor"><dt>Tét</dt><dd>${esc(szam(tet))} €</dd><dt>Belépő</dt><dd>${esc(arF(m, j.be))}</dd><dt>Stop</dt><dd>${esc(arF(m, j.stop))} (${esc(szaz(j.stop / j.be - 1))})</dd><dt>Cél</dt><dd>${esc(arF(m, j.cel))} (${esc(szaz(j.cel / j.be - 1))})</dd>
+      <dt>Ha bejön</dt><dd class="up">+${esc(szam(nyer))} €</dd><dt>Ha nem</dt><dd class="down">−${esc(szam(veszt))} €</dd><dt>Most</dt><dd class="${most >= 0 ? "up" : "down"}">${esc(arF(m, p))} (${esc(szaz(most))})</dd></dl>
+      <p style="margin:10px 0 0;font-size:14px">${keso || regi ? "Erről már lekéstél, ne szállj be utólag." : `Még beszállhatsz, amíg az ár ${esc(arF(m, j.kesobb))} ${j.ir > 0 ? "alatt" : "felett"} van.`}</p></div>`;
+  }).join("");
+  const elo = J.n ? `<p style="font-size:14px;margin:12px 0 0"><b>Élőben eddig:</b> ${J.n} lezárt jelzés, ${J.jo} jött be, átlag ${esc(szaz(J.ossz / J.n))}.</p>` + J.vege.slice(0, 5).map(j => `<p style="margin:4px 0 0;font-size:14px" class="muted">${esc(nap2(j.tv))} · ${j.ir > 0 ? "vétel" : "eladás"} ${esc(j.k)}: ${JEL_VEGE[j.ok]}, <b class="${j.e >= 0 ? "up" : "down"}">${esc(szaz(j.e))}</b></p>`).join("") : `<p style="font-size:14px;margin:12px 0 0"><b>Élőben eddig:</b> még nincs lezárt jelzés.</p>`;
+  const f = x => `${Math.round(100 * x.jo / (x.db || 1))}%`;
+  $("jel-mult").innerHTML = elo + (T ? `<p class="lab">Ugyanez a szabály az elmúlt ${T.nap} nap árain: ${T.mind.db} jelzés, ${f(T.mind)} jött be, jelzésenként átlag ${esc(szaz(T.mind.atl))} a tétre, díjakkal együtt. Vétel ${esc(szaz(T.fel.atl))}, eladás ${esc(szaz(T.le.atl))}. Négy egyenlő időszakban: ${T.negyed.map(q => esc(szaz(q.atl))).join(", ")}. A múltból nem következik, hogy ezután is így lesz.</p>` : "")
+    + `<p class="lab">A tét a kereted legfeljebb negyede, és a stopnál kb. a kereted 2%-át veszítheted. Egyszerre legfeljebb 3 jelzésbe szállj be. Az árak dollárban vannak, a brókerednél kicsit eltérhetnek. Az oldal nem köt helyetted.</p>`;
+}
+// Az értesítés szövegét a sw.js rakja össze, neki itt hagyjuk a keretet.
+const keretSw = () => { try { caches.open("beall").then(c => c.put("/keret", new Response(String(keret() || 50)))).catch(() => {}); } catch {} };
+function ertSzoveg(x) { $("ert-szoveg").hidden = !x; $("ert-szoveg").textContent = x || ""; }
+const varhat = (i, ms) => Promise.race([i, new Promise((_, r) => setTimeout(() => r(new Error("idő")), ms))]);
+async function ertAllapot() {
+  try { const r = await navigator.serviceWorker?.getRegistration(), f = await r?.pushManager?.getSubscription(); $("ert").classList.toggle("be", !!f); $("ert").textContent = f ? "Értesítés bekapcsolva" : "Értesítést kérek"; return f; } catch { return null; }
+}
+$("ert").addEventListener("click", async () => {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) { ertSzoveg("Az értesítés csak a kezdőképernyőre kitett appban megy. Safariban: Megosztás, majd Főképernyőhöz adás, és onnan nyisd meg."); return; }
+  $("ert").disabled = true;
+  try {
+    const engedely = Notification.requestPermission();   // a koppintáson belül kell kérni
+    if (await engedely !== "granted") { ertSzoveg("Nem engedélyezted az értesítést. A készülék Beállítások, Értesítések menüjében tudod bekapcsolni."); return; }
+    const reg = await varhat(navigator.serviceWorker.ready, 10000), volt = await reg.pushManager.getSubscription();
+    if (volt) {
+      await fetch(SZERVER + "/feliratkozas", { method: "POST", body: JSON.stringify({ vegpont: volt.endpoint, ki: true }) }); await volt.unsubscribe(); ertSzoveg("Kikapcsoltam az értesítést."); return;
+    }
+    const { kulcs } = await (await fetch(SZERVER + "/kulcs")).json(), b = atob(kulcs.replace(/-/g, "+").replace(/_/g, "/"));
+    const f = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(b, c => c.charCodeAt(0)) });
+    const v = await (await fetch(SZERVER + "/feliratkozas", { method: "POST", body: JSON.stringify({ vegpont: f.endpoint }) })).json();
+    if (!v.ok || !(v.allapot >= 200 && v.allapot < 300)) { await f.unsubscribe(); ertSzoveg(`Nem sikerült bekapcsolni (kód: ${v.allapot ?? v.hiba}). Szólj, és megnézem.`); return; }
+    ertSzoveg("Kész! Pár másodpercen belül jön egy próbaértesítés.");
+  } catch { ertSzoveg("Nem sikerült bekapcsolni, próbáld újra pár perc múlva."); }
+  finally { $("ert").disabled = false; ertAllapot(); }
+});
+
 // ---------- mi lett volna tőkeáttétellel ----------
 let TESZT = null, tesztHiba = false;
 function tkRajz() {
@@ -317,7 +379,7 @@ async function tesztLe() {
   try { const r = await fetch(SZERVER + "/teszt"); if (!r.ok) throw 0; const j = await r.json(); if (!j.egesz?.tk10) throw 0; TESZT = j; } catch { tesztHiba = true; }
   tesztRajz(); fogTesztRajz();
 }
-function mindent() { tkRajz(); fogRajz(); naploRajz(); elemzesRajz(); egyenlegRajz(); pozRajz(); szalagRajz(); grafRajz(); probaRajz(); megbRajz(); allapotJel(); }
+function mindent() { jelRajz(); tkRajz(); fogRajz(); naploRajz(); elemzesRajz(); egyenlegRajz(); pozRajz(); szalagRajz(); grafRajz(); probaRajz(); megbRajz(); allapotJel(); }
 
 // ---------- jobb oldal ----------
 function szalagRajz() {
@@ -519,7 +581,8 @@ $("megbizasok").addEventListener("click", async ev => {
   if (m) { MEGB_ALL[m.id] = b.dataset.allapot; tarol("asztal-megb-all", MEGB_ALL); megbRajz(); }
 });
 $("keret").value = tolt("asztal-keret", "") || "";
-$("keret").addEventListener("input", () => { tarol("asztal-keret", $("keret").value.trim()); megbRajz(); });
+$("keret2").value = $("keret").value; keretSw(); ertAllapot();
+for (const [a, b] of [["keret", "keret2"], ["keret2", "keret"]]) $(a).addEventListener("input", () => { tarol("asztal-keret", $(a).value.trim()); $(b).value = $(a).value; megbRajz(); jelRajz(); keretSw(); });
 
 // ---------- pixel rajzolás ----------
 const BLOB = [
