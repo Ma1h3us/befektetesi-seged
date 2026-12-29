@@ -34,7 +34,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-off
 .fej h1{font-size:28px}
 .fej small{display:block;color:var(--muted);font-size:14px;margin-top:4px}
 .fej .jobb{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.ora{font:700 18px "Pixelify Sans";padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+.ora{font:600 17px Inter,-apple-system,system-ui,sans-serif;font-variant-numeric:tabular-nums;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
 #szerver{font-size:14px;color:var(--up);padding:10px 20px;border-bottom:1px solid var(--line);background:var(--panel2)}
 #szerver.hiba{color:var(--warn)}
 #korgomb{background:var(--accent);color:#0a0e1f;border-color:var(--accent)}
@@ -85,12 +85,12 @@ main{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px;
 .kartya h2 span{font:500 13px Inter;color:var(--muted)}
 .ket{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px}
 @media(max-width:620px){.ket{grid-template-columns:minmax(0,1fr)}}
-.egyenleg{font:700 40px "Pixelify Sans";font-variant-numeric:tabular-nums}
+.egyenleg{font:700 38px/1.15 Inter,-apple-system,system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 #gorbe{width:100%;height:120px;display:block;margin-top:8px}
 .elemzes .doboz{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;min-height:92px;color:var(--muted);font-size:14px}
 .elemzes .doboz b{color:var(--ink)}
 .harom{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px;font-size:13px;color:var(--muted)}
-.harom b{display:block;font:700 18px "Pixelify Sans";color:var(--ink);margin-top:2px}
+.harom b{display:block;font:600 17px Inter,-apple-system,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink);margin-top:2px}
 .naplo ol{list-style:none;margin:0;padding:0;max-height:300px;overflow:auto;font:13px/1.45 ui-monospace,Menlo,monospace}
 .naplo li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;padding:6px 0;border-bottom:1px solid var(--line)}
 .naplo li>span:last-child{grid-column:1/-1;font-family:Inter,system-ui,sans-serif;font-size:13px}
@@ -109,7 +109,7 @@ td.sz,th.sz{text-align:right}
 .varo{color:var(--warn)}
 .st{display:block;color:var(--muted);font-size:12px}
 .hasonl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px;font-size:13px;color:var(--muted)}
-.hasonl b{display:block;font:700 20px "Pixelify Sans";color:var(--ink);margin-top:2px}
+.hasonl b{display:block;font:600 18px Inter,-apple-system,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink);margin-top:2px}
 .hasonl .itelet{grid-column:1/-1;font-size:14px;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 .jel{display:inline-flex;gap:14px;align-items:center;font-size:12px;color:var(--muted);margin-top:6px}
 .jel i{display:inline-block;width:18px;height:0;border-top:2px solid var(--up);vertical-align:middle;margin-right:6px}
@@ -601,7 +601,7 @@ function feliratok(k, t) {
   const font = s => `500 ${Math.round(s * k)}px "Pixelify Sans", monospace`;
   c.textBaseline = "middle"; c.textAlign = "center";
   const m = grafPiac(), a = ar(m.k), g = GY[m.k];
-  c.font = font(4.2); c.fillStyle = "#c9d0ff"; c.textAlign = "left";
+  c.font = `600 ${Math.round(4.4 * k)}px Inter, system-ui, sans-serif`; c.fillStyle = "#c9d0ff"; c.textAlign = "left";
   c.fillText(`${m.nev} · ${g?.ido_kod || ""} · élő`, 66 * k, 12 * k);
   if (a) { c.textAlign = "right"; c.fillStyle = "#fff"; c.fillText(arF(m, a), 174 * k, 12 * k); }
   c.textAlign = "center"; c.font = font(3.6); c.fillStyle = "#9aa3c7";
