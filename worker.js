@@ -731,6 +731,24 @@ export default {
   async fetch(keres, env) {
     const ut = new URL(keres.url).pathname;
     let v;
+    if (keres.method === "GET" && ut === "/proba-forras") {   // ideiglenes
+      const U = {
+        krx: "https://api.kraken.com/0/public/OHLC?pair=AAPLxUSD&interval=1440&asset_class=tokenized_asset",
+        krt: "https://api.kraken.com/0/public/Ticker?pair=AAPLxUSD,NVDAxUSD&asset_class=tokenized_asset",
+        krp: "https://api.kraken.com/0/public/AssetPairs?aclass_base=tokenized_asset",
+        yh: "https://query1.finance.yahoo.com/v8/finance/chart/AAPL?range=2y&interval=1d",
+        yh2: "https://query2.finance.yahoo.com/v8/finance/spark?symbols=AAPL,MSFT,SPY&range=1y&interval=1d",
+        nq: "https://api.nasdaq.com/api/quote/AAPL/historical?assetclass=stocks&fromdate=2025-12-01&todate=2026-12-29&limit=300",
+        nqs: "https://api.nasdaq.com/api/quote/AAPL/summary?assetclass=stocks",
+        nqr: "https://api.nasdaq.com/api/analyst/AAPL/ratings",
+        stq: "https://stooq.com/q/d/l/?s=aapl.us&i=d",
+        sec: "https://data.sec.gov/api/xbrl/companyconcept/CIK0000320193/us-gaap/NetIncomeLoss.json",
+        yrss: "https://feeds.finance.yahoo.com/rss/2.0/headline?s=AAPL&region=US&lang=en-US",
+        grss: "https://news.google.com/rss/search?q=AAPL+stock+when:3d&hl=en-US&gl=US&ceid=US:en" };
+      const ki = {};
+      await Promise.all(Object.entries(U).map(async ([k, u]) => { try { const r = await fetch(u, { headers: { "User-Agent": k === "sec" ? "befektetesi-seged Ma1h3us@users.noreply.github.com" : "Mozilla/5.0 (compatible; befektetesi-seged)", Accept: "*/*" }, signal: AbortSignal.timeout(12000) }); const t = await r.text(); ki[k] = [r.status, t.length, t.slice(0, k === "krp" ? 700 : 350), t.slice(-250)]; } catch (e) { ki[k] = String(e); } }));
+      return Response.json(ki, { headers: FEJ });
+    }
     if (keres.method === "GET" && ut === "/allapot.json") v = await asztal(env).fetch("https://asztal/allapot.json");
     else if (keres.method === "GET" && ut === "/teszt") v = await asztal(env).fetch("https://asztal/teszt");
     else if (keres.method === "GET" && (ut === "/kulcs" || ut === "/kiszallas" || ut === "/jelzes.json")) v = await asztal(env).fetch("https://asztal" + ut);
