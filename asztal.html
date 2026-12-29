@@ -107,6 +107,9 @@ td.sz,th.sz{text-align:right}
 .fel{display:grid;grid-template-columns:4.6em minmax(0,1fr) auto;gap:4px 10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;align-items:baseline}
 .fel b{font-size:13px}.fel span:last-child{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
 .varo{color:var(--warn)}
+.hasonl div>span{font-size:13px}
+.tks{display:grid;grid-template-columns:8.5em minmax(0,1fr) 5em;gap:10px;align-items:center;padding:6px 0;font-size:14px;font-variant-numeric:tabular-nums}
+.tks .s{height:10px;border-radius:5px;background:var(--panel2);overflow:hidden}.tks .s i{display:block;height:100%;border-radius:5px}.tks b{text-align:right;font-weight:600}
 .st{display:block;color:var(--muted);font-size:12px}
 .hasonl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px;font-size:13px;color:var(--muted)}
 .hasonl b{display:block;font:600 18px Inter,-apple-system,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink);margin-top:2px}
@@ -159,6 +162,11 @@ td.sz,th.sz{text-align:right}
         <div class="lanc" id="lanc"></div>
       </section>
     </div>
+    <section class="kartya" id="tk-kartya">
+      <h2>Tőkeáttéttel <span>csak papíron</span></h2>
+      <div id="tk"></div>
+      <div id="tk-teszt"></div>
+    </section>
     <section class="kartya">
       <h2>Mehet-e élesbe? <span id="proba-al">próbaidő</span></h2>
       <div id="proba"></div>
@@ -175,7 +183,7 @@ td.sz,th.sz{text-align:right}
       <h2 style="margin-top:18px">Utolsó kötések</h2>
       <div id="stratok"></div>
       <div id="kotesek"><p class="ures">Még nem zárt le kötést.</p></div>
-      <p class="lab">A szaggatott vonal azt mutatja, mennyit érne az 50 $, ha az induláskor BTC-t vettél volna és csak tartod. <b>Kitörés:</b> veszünk, ha az ár a 20 órás csúcs fölé megy, emelkedő trendben. A stop 2 ATR-rel lejjebb indul, és követi az árat. <b>Esésvétel:</b> veszünk, ha a piac túl nagyot esett (RSI 35 alatt volt), és az ár az előző óra csúcsa fölé fordult. A cél másfélszer akkora, mint a kockázat, és legfeljebb 24 óráig tartjuk. <b>Mindkettő:</b> 1 órás gyertyák, csak vétel, tőkeáttétel nélkül, kötésenként 2% kockázat, egy pozíció legfeljebb 25%, egyszerre legfeljebb 3, a maradék kb. 25% tartalék. <b>Csere:</b> ha mind a 3 hely tele van, és erős új jel jön, eladjuk a leggyengébb pozíciót, ha már legalább 2 órája egy helyben áll; óránként legfeljebb egyet, naponta legfeljebb 4-et. További korlát: napi 6% veszteségkorlát. Díj és csúszás: 0,15% oldalanként. Ez játék és tanulás, nem befektetési tanács.</p>
+      <p class="lab">A szaggatott vonal azt mutatja, mennyit érne az 50 $, ha az induláskor BTC-t vettél volna és csak tartod. <b>Kitörés:</b> veszünk, ha az ár a 20 órás csúcs fölé megy, emelkedő trendben. A stop 2 ATR-rel lejjebb indul, és követi az árat. <b>Esésvétel:</b> veszünk, ha a piac túl nagyot esett (RSI 35 alatt volt), és az ár az előző óra csúcsa fölé fordult. A cél másfélszer akkora, mint a kockázat, és legfeljebb 24 óráig tartjuk. <b>Mindkettő:</b> 1 órás gyertyák, csak vétel, tőkeáttétel nélkül, kötésenként 2% kockázat, egy pozíció legfeljebb 25%, egyszerre legfeljebb 3, a maradék kb. 25% tartalék. <b>Csere:</b> ha mind a 3 hely tele van, és erős új jel jön, eladjuk a leggyengébb pozíciót, ha már legalább 2 órája egy helyben áll; óránként legfeljebb egyet, naponta legfeljebb 4-et. További korlát: napi 6% veszteségkorlát. Díj és csúszás: 0,15% oldalanként. Az asztal valójában tőkeáttétel nélkül fut, a 10×-es kártya csak összehasonlítás. Ez játék és tanulás, nem befektetési tanács.</p>
     </section>
   </div>
 </main>
@@ -264,7 +272,30 @@ function allapotJel(s, hiba) {
     : `Az utolsó kör ${ido(A.frissitve)}-kor volt, azóta nem jött új.`;
 }
 const STRAT = { kitores: "Kitörés", eses: "Esésvétel" }, stratNev = x => STRAT[x.strat || "kitores"];
-function mindent() { naploRajz(); elemzesRajz(); egyenlegRajz(); pozRajz(); szalagRajz(); grafRajz(); probaRajz(); megbRajz(); allapotJel(); }
+// ---------- mi lett volna tőkeáttétellel ----------
+let TESZT = null, tesztHiba = false;
+function tkRajz() {
+  const T = A.tk, eg = egyenleg();
+  if (!T) { $("tk").innerHTML = `<p class="ures">A következő körrel indul.</p>`; return; }
+  const e = T.ertek ?? T.kp, v = e / KEZDO - 1, r = eg / KEZDO - 1;
+  $("tk").innerHTML = `<p class="muted" style="margin:0;font-size:14px">Ugyanezek a kötések, csak ${T.x}-szeres tőkeáttétellel, ${KEZDO} $-ról indulva.</p>
+    <div class="hasonl"><div>Most így állsz<b>${esc(usd(eg))}</b><span class="${r >= 0 ? "up" : "down"}">${esc(szaz(r))}</span></div>
+    <div>${T.x}×-essel<b>${T.nulla ? "0 $" : esc(usd(e))}</b><span class="${v >= 0 ? "up" : "down"}">${esc(szaz(v))}</span></div>
+    <div>Mélypont<b>${esc(usd(T.min))}</b><span>${T.likvid} kényszerzár</span></div>
+    ${T.nulla ? `<div class="itelet"><b class="down" style="display:inline;font-size:14px">Lenullázódott</b> ${esc(new Date(T.nulla).toLocaleString("hu-HU", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }))}-kor. Élesben innen nem lett volna mivel folytatni.</div>` : ""}</div>`;
+}
+function tesztRajz() {
+  if (!TESZT) { $("tk-teszt").innerHTML = `<p class="lab">${tesztHiba ? "Az elmúlt hónap számítását most nem sikerült letölteni." : "Az elmúlt hónap kiszámolása…"}</p>`; return; }
+  const E = TESZT.egesz, nap = Math.round((TESZT.ig - TESZT.tol) / 864e5), sorok = [["Tőkeáttétel nélkül", E.csere], ["5×-össel", E.tk5], ["10×-essel", E.tk10]];
+  $("tk-teszt").innerHTML = `<h3 style="font:600 15px Inter,system-ui,sans-serif;margin:16px 0 4px">Ha ${nap} napja kezdted volna ${KEZDO} $-ral</h3>` + sorok.map(([nev, x]) => { const p = KEZDO * (1 + x.hozam);
+    return `<div class="tks"><span>${nev}</span><div class="s"><i style="width:${Math.max(0.5, Math.min(100, 100 * p / Math.max(KEZDO, ...sorok.map(q => KEZDO * (1 + q[1].hozam))))).toFixed(1)}%;background:${x.hozam >= 0 ? "var(--up)" : "var(--down)"}"></i></div><b>${esc(x.nulla ? "0 $" : usd(p))}</b></div>`; }).join("")
+    + `<p class="lab">Valódi árakon, utólag számolva, a mostani szabályokkal. A tőkeáttétel a nyereséget és a veszteséget is felszorozza, a díjakat is. A kölcsön díját 8 óránként 0,01%-nak vettük, a brókered ennél drágább is lehet.</p>`;
+}
+async function tesztLe() {
+  try { const r = await fetch(SZERVER + "/teszt"); if (!r.ok) throw 0; const j = await r.json(); if (!j.egesz?.tk10) throw 0; TESZT = j; } catch { tesztHiba = true; }
+  tesztRajz();
+}
+function mindent() { tkRajz(); naploRajz(); elemzesRajz(); egyenlegRajz(); pozRajz(); szalagRajz(); grafRajz(); probaRajz(); megbRajz(); allapotJel(); }
 
 // ---------- jobb oldal ----------
 function szalagRajz() {
@@ -672,7 +703,7 @@ mindent(); lancRajz();
 $("ora").textContent = new Date().toLocaleTimeString("hu-HU", { hour: "2-digit", minute: "2-digit" });
 meretez();
 (document.fonts?.ready || Promise.resolve()).then(() => requestAnimationFrame(rajzol));
-betolt();
+betolt(); tesztRajz(); tesztLe();
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 </script>
