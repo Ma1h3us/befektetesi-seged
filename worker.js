@@ -517,6 +517,24 @@ function mtFut(A, hir) {
   M.utolsoKor = U; M.egyenleg = e; M.fedezet = fedezet();
 }
 
+// ---------- átmenne-e egy prop firm próbán? ----------
+// Az FTMO kétlépcsős próbája: 1. lépcső +10%, 2. lépcső +5%; egy nap legfeljebb −5%, összesen legfeljebb −10%, lépcsőnként legalább 4 kereskedési nap.
+// Csak méri a csapatot, a kötéseibe nem szól bele. Bukás vagy siker után új próba indul az akkori egyenlegről.
+const PROP = { cel: [0.10, 0.05], napi: 0.05, ossz: 0.10, napok: 4 };
+function propMer(T, eg, arFn) {
+  const t = Date.now(), ma = budapestNap(t), szla = eg - T.pozik.reduce((s, p) => s + p.db * ((arFn(p.k) ?? p.be) - p.be), 0);   // egyenleg a nyitott eredmény nélkül
+  const uj = (faz, mult, kezdet) => ({ faz, t, kezdet: kezdet || t, alap: eg, nap: ma, napE: eg, napok: [], legNap: 0, legOssz: 0, mult });
+  const P = T.prop = T.prop || uj(1, []);
+  if (P.nap !== ma) { P.nap = ma; P.napE = szla; }
+  for (const p of T.pozik) { const d = p.t >= P.t ? budapestNap(p.t) : null; if (d && !P.napok.includes(d)) P.napok.push(d); }
+  P.most = eg / P.alap - 1; P.zart = szla / P.alap - 1; P.mai = (eg - P.napE) / P.alap;
+  P.legNap = Math.min(P.legNap, P.mai); P.legOssz = Math.min(P.legOssz, P.most);
+  const bukas = P.mai <= -PROP.napi ? "napi 5%" : P.most <= -PROP.ossz ? "összesen 10%" : null;
+  const kesz = !bukas && P.zart >= PROP.cel[P.faz - 1] && P.napok.length >= PROP.napok;
+  if (bukas || (kesz && P.faz === 2)) T.prop = uj(1, [{ ok: !bukas, miert: bukas, faz: P.faz, t: P.kezdet, tv: t }, ...P.mult].slice(0, 20));
+  else if (kesz) T.prop = uj(2, P.mult, P.kezdet);
+}
+
 // ---------- értesítés a telefonra (Web Push, tartalom nélkül; a szöveget az app kéri le) ----------
 const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const PUSH_HOST = /^https:\/\/([a-z0-9-]+\.)*(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)\//;
@@ -575,6 +593,10 @@ export class Asztal {
       let hir = [];
       try { hir = await this.jelzesek(A); } catch (e) { A.jelHiba = String(e?.message || e); }
       try { if (A.jelz && !A.hibas) { mtFut(A, hir); delete A.mtHiba; } } catch (e) { A.mtHiba = String(e?.message || e); }
+      try {
+        const arFn = k => A.arak?.[k]?.ar ?? null;
+        if (!A.hibas) { propMer(A, A.egyenleg, arFn); if (A.mt) propMer(A.mt, A.mt.egyenleg, arFn); delete A.propHiba; }
+      } catch (e) { A.propHiba = String(e?.message || e); }
       await this.tar.put("allapot", A);
       const ora = +new Date().toLocaleString("en-GB", { timeZone: "Europe/Budapest", hour: "2-digit", hour12: false });
       if (hir.some(h => !h.gyors || (ora >= 7 && ora < 23))) { try { await this.ertesit(); } catch {} }   // a gyors jelzés éjjel nem ébreszt

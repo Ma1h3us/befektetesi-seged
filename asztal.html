@@ -107,6 +107,8 @@ td{padding:7px 6px 7px 0;border-top:1px solid var(--line)}
 td.sz,th.sz{text-align:right}
 .ures{color:var(--muted);font-size:14px;margin:4px 0}
 .lab{color:var(--muted);font-size:13px;margin-top:8px}
+.psav{height:8px;border-radius:4px;background:var(--panel2);overflow:hidden;margin:6px 0 2px;grid-column:1/-1}.psav i{display:block;height:100%;border-radius:4px}
+.pfel{padding:10px 0;border-bottom:1px solid var(--line);font-size:14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;font-variant-numeric:tabular-nums}
 .fel{display:grid;grid-template-columns:4.6em minmax(0,1fr) auto;gap:4px 10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;align-items:baseline}
 .fel b{font-size:13px}.fel span:last-child{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
 .varo{color:var(--warn)}
@@ -144,7 +146,7 @@ td.sz,th.sz{text-align:right}
 .mt #megb-kartya{display:none}
 @media(max-width:480px){.mt #pozik tr>:nth-child(2){display:none}.mt #pozik td{white-space:nowrap}}
 /* Kijelző fül */
-.kij .hir,.kij .szalag,.kij #jel-kartya,.kij .elemzes,.kij #proba-kartya,.kij #megb-kartya,.kij #chipek,.kij .itelet,.kij #lanc,.kij #korgomb,.kij .fej a,.kij .fej small,.kij #poz-kartya>.lab,.kij #stratok,.kij #poz-kartya .uk,.kij #kotesek{display:none!important}
+.kij .hir,.kij .szalag,.kij #jel-kartya,.kij .elemzes,.kij #proba-kartya,.kij #prop-kartya,.kij #megb-kartya,.kij #chipek,.kij .itelet,.kij #lanc,.kij #korgomb,.kij .fej a,.kij .fej small,.kij #poz-kartya>.lab,.kij #stratok,.kij #poz-kartya .uk,.kij #kotesek{display:none!important}
 .kij .csakkij{display:block}
 .kij .bal,.kij .oldal,.kij .ket{display:contents}
 .kij main{grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:12px;padding:12px;max-width:none}
@@ -252,6 +254,10 @@ td.sz,th.sz{text-align:right}
     <section class="kartya" id="proba-kartya">
       <h2>Mehet-e élesbe? <span id="proba-al">próbaidő</span></h2>
       <div id="proba"></div>
+    </section>
+    <section class="kartya" id="prop-kartya">
+      <h2>Átmenne egy prop firm próbán? <span id="prop-al"></span></h2>
+      <div id="prop"></div>
     </section>
     <section class="kartya" id="megb-kartya">
       <h2>Megbízások a Revolut X-re <span id="megb-al">félautomata</span></h2>
@@ -430,7 +436,7 @@ $("ert").addEventListener("click", async () => {
   finally { $("ert").disabled = false; ertAllapot(); }
 });
 
-function mindent() { jelRajz(); naploRajz(); elemzesRajz(); egyenlegRajz(); pozRajz(); szalagRajz(); grafRajz(); probaRajz(); megbRajz(); kijRajz(); allapotJel(); }
+function mindent() { jelRajz(); naploRajz(); elemzesRajz(); egyenlegRajz(); pozRajz(); szalagRajz(); grafRajz(); probaRajz(); propRajz(); megbRajz(); kijRajz(); allapotJel(); }
 
 // ---------- jobb oldal ----------
 function szalagRajz() {
@@ -654,6 +660,21 @@ function probaRajz() {
   $("proba").innerHTML = P.map(([nev, a, ertek]) => `<div class="fel"><b class="${a === 1 ? "up" : a ? "down" : "varo"}">${a === 1 ? "Rendben" : a ? "Nem jó" : "Még nem"}</b><span>${esc(nev)}</span><span>${esc(ertek)}</span></div>`).join("")
     + `<p class="lab">${jo === P.length ? "Minden feltétel teljesült. Ez sem garancia: ha kipróbálod, csak akkora összeggel, amit teljesen el tudsz veszíteni."
       : rossz ? "Van olyan feltétel, ami nem jó. Így valódi pénzt nem érdemes rátenni." : "Még tart a próbaidő. Addig csak figyeld, valódi pénzt ne tegyél rá."}</p>`;
+}
+function propRajz() {
+  const P = A.prop;
+  if (!P) { $("prop").innerHTML = `<p class="ures">A következő körrel indul.</p>`; $("prop-al").textContent = ""; return; }
+  const cel = P.faz === 1 ? 0.10 : 0.05, m = P.mult || [], jo = m.filter(x => x.ok).length, nap = Math.max(0, (Date.now() - P.kezdet) / 864e5);
+  $("prop-al").textContent = `${P.faz}. lépcső a 2-ből`;
+  const sor = (nev, ertek, arany, szin) => `<div class="pfel"><span>${nev}</span><b>${ertek}</b><div class="psav"><i style="width:${(100 * Math.max(0, Math.min(1, arany))).toFixed(1)}%;background:${szin}"></i></div></div>`;
+  const veszely = x => x > 0.7 ? "var(--down)" : "var(--accent)";
+  $("prop").innerHTML = sor(`Nyereség, cél +${cel * 100}%`, esc(szaz(P.zart ?? 0)), (P.zart ?? 0) / cel, "var(--up)")
+    + sor("Mai veszteség, határ −5%", esc(szaz(Math.min(0, P.mai ?? 0))), -(P.mai ?? 0) / 0.05, veszely(-(P.mai ?? 0) / 0.05))
+    + sor("Teljes veszteség, határ −10%", esc(szaz(Math.min(0, P.most ?? 0))), -(P.most ?? 0) / 0.10, veszely(-(P.most ?? 0) / 0.10))
+    + sor("Kereskedési napok, legalább 4", `${P.napok.length} / 4`, P.napok.length / 4, "var(--accent)")
+    + `<p style="margin:12px 0 0;font-size:14px"><b>Eddig:</b> ${m.length ? `${m.length} próbából ${jo} sikerült.` : "még egy próba sem ért véget."} A mostani ${szam(nap, nap < 10 ? 1 : 0)} napja tart.</p>`
+    + m.slice(0, 3).map(x => `<p class="muted" style="margin:4px 0 0;font-size:14px">${esc(nap2(x.tv))}: ${x.ok ? `<b class="up">átment</b>` : `<b class="down">megbukott</b> a ${x.faz}. lépcsőben (${esc(x.miert)} veszteség)`}</p>`).join("")
+    + `<p class="lab">Az FTMO kétlépcsős próbájának szabályai: előbb +10%, aztán még egyszer +5%, a veszteséghatárok átlépése nélkül. Az asztal csak méri, a csapat ettől ugyanúgy köt. A nyereségnél csak a lezárt kötések számítanak. Ha a határt átlépi, új próba indul. Az igazi próba pénzbe kerül, és a sikeres próba sem garantál kifizetést.</p>`;
 }
 function megbRajz() {
   const eles = probaKesz();
