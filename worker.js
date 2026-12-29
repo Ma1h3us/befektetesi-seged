@@ -435,6 +435,7 @@ function jelFrissit(A) {   // percenként: új jelzés, vagy egy élő jelzés v
     if (!ok) return true;
     const e = j.ir * (p / j.be - 1) - 2 * DIJ, v = { ...j, ok, ki: p, tv: t, e }, O = j.gyors ? J.gy : J;
     J.vege = [v, ...J.vege].slice(0, 60); O.n++; if (e > 0) O.jo++; O.ossz += e; hir.push(v);
+    if (j.ir > 0) { const R = J.rx = J.rx || { n: 0, jo: 0, ossz: 0 }; R.n++; if (e > 0) R.jo++; R.ossz += e; }   // ezt Revolut X-en is meg lehetett volna kötni
     return false;
   });
   for (const gyors of [false, true]) for (const m of PIACOK) {
@@ -450,6 +451,70 @@ function jelFrissit(A) {   // percenként: új jelzés, vagy egy élő jelzés v
   for (const h of hir) A.naplo.unshift({ t, ag: "fonok", k: h.k, msg: h.ok ? `JELZÉS vége: ${h.nev} ${h.ok === "cel" ? "elérte a célt" : h.ok === "stop" ? "elérte a stopot" : "lejárt"}, ${szaz(h.e)}` : `${h.gyors ? "GYORS JELZÉS" : "NAGY JELZÉS"}: ${h.ir > 0 ? "VÉTEL" : "ELADÁS esésre"} ${h.nev}, stop ${arF(PIACOK.find(m => m.k === h.k), h.stop)}, cél ${arF(PIACOK.find(m => m.k === h.k), h.cel)}` });
   if (hir.length) { J.hir = hir[hir.length - 1]; J.hirek = hir; }
   return hir;
+}
+
+// ---------- MetaTrader csapat: a jelzéseket köti meg papíron, vételre és esésre is ----------
+// Uniós lakossági tőkeáttétel: kriptó 2-szeres, arany 20-szoros. A kamat becslés, napi 0,05% (arany 0,02%).
+const MT = { kock: 0.01, max: 6, fedezet: 0.8, napi: 0.05 };
+const mtTok = k => k === "XAU" ? 20 : 2, mtKamat = k => k === "XAU" ? 0.0002 : 0.0005;
+function mtFut(A, hir) {
+  const t = Date.now(), M = A.mt = A.mt || { kezdo: KEZDO, keszpenz: KEZDO, pozik: [], kotesek: [], naplo: [], gorbe: [[t, KEZDO, KEZDO]], elemzes: null, strat: {}, bench: null, indulas: t, kor: 0, utolsoKor: [], ido: t, kamat: 0, megb: [] };
+  const ar = k => A.arak?.[k]?.ar ?? null, eg = () => M.keszpenz + M.pozik.reduce((s, p) => s + p.db * (ar(p.k) ?? p.be), 0);
+  const fedezet = () => M.pozik.reduce((s, p) => s + Math.abs(p.db) * (ar(p.k) ?? p.be) / mtTok(p.k), 0);
+  const nevE = k => PIACOK.find(m => m.k === k), irany = ir => ir > 0 ? "vétel" : "eladás", U = [], mond = (ag, msg, k) => U.push(k ? { ag, msg, k } : { ag, msg });
+  M.kor++;
+  const nap = Math.max(0, t - M.ido) / 864e5; M.ido = t;
+  for (const p of M.pozik) { const d = Math.abs(p.db) * (ar(p.k) ?? p.be) * mtKamat(p.k) * nap; M.keszpenz -= d; M.kamat += d; }
+  const lepes = []; let erint = null;
+  for (const p of [...M.pozik]) {   // a jelzéssel együtt zár
+    if (A.jelz.elo.some(j => j.id === p.id)) continue;
+    const v = A.jelz.vege.find(j => j.id === p.id), most = v?.ki ?? ar(p.k); if (most == null) continue;
+    const ki = most * (1 - p.ir * DIJ), pnl = p.db * (ki - p.be), ok = { cel: "cél", stop: "stop", lejart: "lejárt" }[v?.ok] || "lejárt";
+    M.keszpenz += p.db * ki; M.pozik = M.pozik.filter(x => x !== p);
+    M.kotesek = [{ k: p.k, nev: nevE(p.k).nev, ir: p.ir, be: p.be, ki, db: p.db, pnl, t, strat: p.strat, ok }, ...M.kotesek].slice(0, 50);
+    const e = M.strat[p.strat] = M.strat[p.strat] || { n: 0, nyert: 0, pnl: 0 }; e.n++; e.pnl += pnl; if (pnl > 0) e.nyert++;
+    erint = p.k; lepes.push(`${p.k} ${irany(p.ir)} zárva (${ok}), ${pnl >= 0 ? "+" : ""}${usd(pnl)}`);
+  }
+  const ma = budapestNap(t); if (M.nap !== ma) { M.nap = ma; M.napKezd = eg(); }
+  const uj = hir.filter(h => !h.ok), S4 = Object.entries(A.szint4 || {}).filter(([, s]) => s.at);
+  const fel = S4.filter(([k, s]) => (ar(k) ?? s.c) > s.s200).length;
+  mond("gyujto", `BTC ${szam(ar("BTC") ?? 0, 0)} $ · ${S4.length} piac, vételre és esésre is figyelek`, "BTC");
+  mond("hir", `Trend a 4 órás grafikonon: ${fel} piac emelkedik, ${S4.length - fel} esik.`);
+  // ki áll legközelebb a gyors jelzéshez (minden más feltétel már teljesült)
+  const kozel = S4.map(([k, s]) => { const p = ar(k); if (p == null || A.jelz.elo.some(j => j.k === k)) return null;
+    const ir = s.s20 > s.s50 && s.c > s.s50 && s.rMin < 45 && s.h > s.s200 ? 1 : s.s20 < s.s50 && s.c < s.s50 && s.rMax > 55 && s.l < s.s200 ? -1 : 0;
+    return ir && { k, ir, szint: ir > 0 ? s.h : s.l, tav: Math.abs((ir > 0 ? s.h : s.l) / p - 1) }; }).filter(Boolean).sort((a, b) => a.tav - b.tav)[0];
+  if (uj.length) mond("szken", `Jelzés: ${uj.map(h => `${h.nev} ${irany(h.ir)}`).join(", ")}`, uj[0].k);
+  else if (kozel) mond("szken", `${nevE(kozel.k).nev} közel van: ${irany(kozel.ir)} ${arF(nevE(kozel.k), kozel.szint)} ${kozel.ir > 0 ? "fölött" : "alatt"}.`, kozel.k);
+  else mond("szken", M.pozik.length ? `Nincs új jelzés. ${M.pozik.length} pozíció fut, azokat nézem.` : "Nincs jelzés. Várom, hogy a trend irányába induljon valami.", M.pozik[0]?.k);
+  const leg = M.pozik.map(p => [p, p.ir * ((ar(p.k) ?? p.be) / p.be - 1)]).sort((a, b) => a[1] - b[1])[0];
+  if (uj.length) mond("kotek", uj[0].ir > 0 ? `${uj[0].k} vétel? Rendben, de stop nélkül egy lépést se.` : `${uj[0].k} esésre? Ha felugrik, gyorsan fáj. Stop kötelező.`, uj[0].k);
+  else mond("kotek", leg ? leg[1] < 0 ? `${NEVELO(leg[0].k)} ${leg[0].k} ellenünk megy (${szaz(leg[1])}). Feljegyeztem.` : "Minden pozíció pluszban. Ez se tart örökké." : "Nincs vádlott, nincs tárgyalás.", leg?.[0].k);
+  let meret = null, kock = null;
+  for (const h of uj) {
+    const e = eg(), tav = Math.abs(h.be - h.stop), ert = Math.min(e * MT.kock / (tav / h.be), e * 0.5), db = h.ir * ert / h.be, napi = e / M.napKezd - 1, wd = new Date(t).getUTCDay();
+    meret = [`${h.k} ${irany(h.ir)}: ${usd(ert)} értékben, ehhez ${usd(ert / mtTok(h.k))} fedezet kell, kockázat ${usd(ert * tav / h.be)}`, h.k];
+    const nem = h.k === "XAU" && (wd === 0 || wd === 6) ? "hétvégén az arany nem kereskedhető" : M.pozik.length >= MT.max ? `már ${MT.max} pozíció fut` : fedezet() + ert / mtTok(h.k) > e * MT.fedezet ? "kevés a szabad fedezet" : napi <= -MT.napi ? "ma már 5%-ot buktunk, mára elég" : null;
+    kock = [nem ? `NEM, ${h.k} kimarad: ${nem}.` : `Mehet, ${h.k} beleveszhet a számla 1%-ába, többe nem.`, h.k];
+    const m = nevE(h.k);
+    M.elemzes = { t, piac: m.nev, igen: !nem, ar: h.be, strat: h.gyors ? "gyors" : "nagy", pont: h.ir > 0 ? "Vétel" : "Eladás", ok: nem ? nem[0].toUpperCase() + nem.slice(1) + "." : `Stop ${arF(m, h.stop)}, cél ${arF(m, h.cel)}.` };
+    if (nem) continue;
+    const be = h.be * (1 + h.ir * DIJ);
+    M.keszpenz -= db * be; M.pozik.push({ id: h.id, k: h.k, ir: h.ir, db, be, stop: h.stop, cel: h.cel, t, strat: h.gyors ? "gyors" : "nagy" });
+    erint = h.k; lepes.push(`${h.ir > 0 ? "Vétel" : "Eladás esésre"}: ${h.k} ${arF(m, h.be)}-n`);
+  }
+  const e = eg();
+  mond("meret", ...(meret || ["Nincs mit kiszámolnom."]));
+  mond("kock", ...(kock || [`Rendben. Mai eredmény ${szaz(e / M.napKezd - 1)}, fedezetben ${usd(fedezet())}.`]));
+  mond("vegre", lepes.length ? lepes.join(" · ") : M.pozik.length ? "Nincs teendő, a stopok és célok élnek." : "Üres a kezem, várok.", erint || M.pozik[0]?.k);
+  mond("fonok", `Egyenleg ${usd(e)} (${szaz(e / KEZDO - 1)}), ${M.pozik.length} nyitott pozíció.`);
+  if (!M.bench && ar("BTC")) M.bench = { t, btc: ar("BTC") };
+  if (lepes.length || t - M.gorbe.at(-1)[0] > 10 * 60e3) {
+    M.gorbe.push([t, +e.toPrecision(7), +(M.bench ? KEZDO * ar("BTC") / M.bench.btc : KEZDO).toPrecision(7)]);
+    if (M.gorbe.length > 2000) M.gorbe = M.gorbe.filter((_, i) => i === 0 || i >= 1000 || i % 2 === 0);
+  }
+  if (lepes.length || uj.length || t - (M.naplo[0]?.t || 0) > 14 * 60e3) M.naplo = [...U.slice().reverse().map(u => ({ t, ...u })), ...M.naplo].slice(0, 160);
+  M.utolsoKor = U; M.egyenleg = e; M.fedezet = fedezet();
 }
 
 // ---------- értesítés a telefonra (Web Push, tartalom nélkül; a szöveget az app kéri le) ----------
@@ -509,6 +574,7 @@ export class Asztal {
       for (const k of frissult) await this.tar.put("gy:" + k, GY[k]);
       let hir = [];
       try { hir = await this.jelzesek(A); } catch (e) { A.jelHiba = String(e?.message || e); }
+      try { if (A.jelz && !A.hibas) { mtFut(A, hir); delete A.mtHiba; } } catch (e) { A.mtHiba = String(e?.message || e); }
       await this.tar.put("allapot", A);
       const ora = +new Date().toLocaleString("en-GB", { timeZone: "Europe/Budapest", hour: "2-digit", hour12: false });
       if (hir.some(h => !h.gyors || (ora >= 7 && ora < 23))) { try { await this.ertesit(); } catch {} }   // a gyors jelzés éjjel nem ébreszt

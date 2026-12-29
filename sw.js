@@ -1,6 +1,6 @@
 // Offline működés: az app saját fájljait eltárolja, az árfolyamokat mindig a netről kéri.
 // Ha módosítod az appot, emeld meg a verziót, hogy a telefon is frissüljön.
-const VERZIO = "befseged-v20";
+const VERZIO = "befseged-v21";
 const FAJLOK = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png",
                 "icon-maskable-512.png", "apple-touch-icon.png",
                 "asztal.html", "asztal.webmanifest", "asztal-192.png", "asztal-512.png", "asztal-maskable-512.png", "asztal-apple-180.png"];
@@ -38,7 +38,7 @@ async function jelSzoveg() {   // egy percben több jelzés is jöhet
     if (h.ok) return { cim: `${h.nev}: ${h.ok === "cel" ? "elérte a célt" : h.ok === "stop" ? "elérte a stopot" : "lejárt a jelzés"}`, szoveg: `Eredmény: ${szazalek(h.e)}. Ha benne vagy, nézd meg, lezárult-e nálad.`, id: h.id + "v" };
     const st = Math.abs(h.stop / h.be - 1), tet = Math.min(k * 0.25, k * 0.02 / st);
     return { cim: `${h.ir > 0 ? "VÉTEL" : "ELADÁS (esésre)"}: ${h.nev} ${a(h.be)}`, id: h.id,
-      szoveg: `${h.gyors ? "Gyors" : "Nagy"} jelzés · tét: ${sz(tet)} €\nStop: ${a(h.stop)}, cél: ${a(h.cel)}\nHa bejön: +${sz(tet * (Math.abs(h.cel / h.be - 1) - 0.003))} €, ha nem: −${sz(tet * (st + 0.003))} €` };
+      szoveg: `${h.ir > 0 ? "Revolut X vagy MetaTrader" : "Csak MetaTrader"}\nTét: ${sz(tet)} €\nStop: ${a(h.stop)}, cél: ${a(h.cel)}\nHa bejön: +${sz(tet * (Math.abs(h.cel / h.be - 1) - 0.003))} €, ha nem: −${sz(tet * (st + 0.003))} €` };
   });
 }
 self.addEventListener("push", e => {
