@@ -292,25 +292,28 @@ function allapotJel(s, hiba) {
 }
 const STRAT = { kitores: "Kitörés", eses: "Esésvétel" }, stratNev = x => STRAT[x.strat || "kitores"];
 // ---------- jelzések ----------
-const JEL_VEGE = { cel: "elérte a célt", stop: "elérte a stopot", lejart: "20 nap után lejárt" };
+const JEL_VEGE = { cel: "elérte a célt", stop: "elérte a stopot", lejart: "lejárt" };
 const jelTet = j => { const k = keret() || 50, st = Math.abs(j.stop / j.be - 1); return Math.min(k * 0.25, k * 0.02 / st); };   // legfeljebb a keret negyede, és a stopnál legfeljebb a keret kb. 2%-a a veszteség
 const nap2 = t => new Date(t).toLocaleDateString("hu-HU", { month: "short", day: "numeric" }) + " " + ido(t);
 function jelRajz() {
   const J = A.jelz, T = A.jelteszt;
   if (!J) { $("jelek").innerHTML = `<p class="ures">A csapat most tölti le a napi árakat, pár perc és indul.</p>`; return; }
   $("jel-al").textContent = J.elo.length ? `${J.elo.length} él` : "figyelnek";
-  $("jelek").innerHTML = !J.elo.length ? `<p class="ures">Most nincs belépő. 11 piacot néznek percenként, és szólnak, ha valamelyik áttöri a 20 napos csúcsát vagy mélypontját.</p>` : J.elo.map(j => {
+  $("jelek").innerHTML = !J.elo.length ? `<p class="ures">Most nincs belépő. 11 piacot néznek percenként, és szólnak, ha találnak egyet.</p>` : J.elo.map(j => {
     const m = PIACOK.find(x => x.k === j.k), p = ar(j.k) ?? j.be, tet = jelTet(j), most = j.ir * (p / j.be - 1), d = 0.003;
-    const nyer = tet * (Math.abs(j.cel / j.be - 1) - d), veszt = tet * (Math.abs(j.stop / j.be - 1) + d), keso = (p - j.kesobb) * j.ir > 0, regi = Date.now() - j.t > 864e5;
-    return `<div class="megb ${!keso && !regi ? "uj" : ""}"><div class="fej2"><span class="tip ${j.ir > 0 ? "v" : "e"}">${j.ir > 0 ? "VÉTEL" : "ELADÁS"} · ${esc(m.nev)}</span><span class="allapot">${esc(nap2(j.t))}</span></div>
+    const nyer = tet * (Math.abs(j.cel / j.be - 1) - d), veszt = tet * (Math.abs(j.stop / j.be - 1) + d), keso = (p - j.kesobb) * j.ir > 0, regi = Date.now() - j.t > (j.gyors ? 144e5 : 864e5);
+    return `<div class="megb ${!keso && !regi ? "uj" : ""}"><div class="fej2"><span class="tip ${j.ir > 0 ? "v" : "e"}">${j.ir > 0 ? "VÉTEL" : "ELADÁS"} · ${esc(m.nev)}</span><span class="allapot">${j.gyors ? "gyors" : "nagy"} · ${esc(nap2(j.t))}</span></div>
       ${j.ir < 0 ? `<p style="margin:4px 0 0;font-size:14px" class="muted">Esésre megy. Csak olyan brókernél lehet, ahol esésre is fogadhatsz.</p>` : ""}
       <dl class="jelsor"><dt>Tét</dt><dd>${esc(szam(tet))} €</dd><dt>Belépő</dt><dd>${esc(arF(m, j.be))}</dd><dt>Stop</dt><dd>${esc(arF(m, j.stop))} (${esc(szaz(j.stop / j.be - 1))})</dd><dt>Cél</dt><dd>${esc(arF(m, j.cel))} (${esc(szaz(j.cel / j.be - 1))})</dd>
       <dt>Ha bejön</dt><dd class="up">+${esc(szam(nyer))} €</dd><dt>Ha nem</dt><dd class="down">−${esc(szam(veszt))} €</dd><dt>Most</dt><dd class="${most >= 0 ? "up" : "down"}">${esc(arF(m, p))} (${esc(szaz(most))})</dd></dl>
       <p style="margin:10px 0 0;font-size:14px">${keso || regi ? "Erről már lekéstél, ne szállj be utólag." : `Még beszállhatsz, amíg az ár ${esc(arF(m, j.kesobb))} ${j.ir > 0 ? "alatt" : "felett"} van.`}</p></div>`;
   }).join("");
-  const elo = J.n ? `<p style="font-size:14px;margin:12px 0 0"><b>Élőben eddig:</b> ${J.n} lezárt jelzés, ${J.jo} jött be, átlag ${esc(szaz(J.ossz / J.n))}.</p>` + J.vege.slice(0, 5).map(j => `<p style="margin:4px 0 0;font-size:14px" class="muted">${esc(nap2(j.tv))} · ${j.ir > 0 ? "vétel" : "eladás"} ${esc(j.k)}: ${JEL_VEGE[j.ok]}, <b class="${j.e >= 0 ? "up" : "down"}">${esc(szaz(j.e))}</b></p>`).join("") : `<p style="font-size:14px;margin:12px 0 0"><b>Élőben eddig:</b> még nincs lezárt jelzés.</p>`;
-  const f = x => `${Math.round(100 * x.jo / (x.db || 1))}%`;
-  $("jel-mult").innerHTML = elo + (T ? `<p class="lab">Ugyanez a szabály az elmúlt ${T.nap} nap árain: ${T.mind.db} jelzés, ${f(T.mind)} jött be, jelzésenként átlag ${esc(szaz(T.mind.atl))} a tétre, díjakkal együtt. Vétel ${esc(szaz(T.fel.atl))}, eladás ${esc(szaz(T.le.atl))}. Négy egyenlő időszakban: ${T.negyed.map(q => esc(szaz(q.atl))).join(", ")}. A múltból nem következik, hogy ezután is így lesz.</p>` : "")
+  const f = x => `${Math.round(100 * x.jo / (x.db || 1))}%`, T4 = A.jelteszt4, gy = J.gy || { n: 0 };
+  const sor = (nev, x) => `<p style="font-size:14px;margin:6px 0 0"><b>${nev}, élőben:</b> ${x.n ? `${x.n} lezárt, ${x.jo} jött be, átlag ${esc(szaz(x.ossz / x.n))}` : "még nincs lezárt jelzés"}.</p>`;
+  const mult = T => `${T.mind.db} jelzés ${T.nap} nap alatt, ${f(T.mind)} jött be, átlag ${esc(szaz(T.mind.atl))} a tétre, díjakkal együtt. Vétel ${T.fel.db} db, átlag ${esc(szaz(T.fel.atl))}, eladás ${T.le.db} db, átlag ${esc(szaz(T.le.atl))}. Négy egyenlő időszakban: ${T.negyed.map(q => esc(szaz(q.atl))).join(", ")}.`;
+  $("jel-mult").innerHTML = `<div style="margin-top:12px">${sor("Gyors", gy)}${sor("Nagy", J)}</div>` + J.vege.slice(0, 6).map(j => `<p style="margin:4px 0 0;font-size:14px" class="muted">${esc(nap2(j.tv))} · ${j.gyors ? "gyors" : "nagy"} ${j.ir > 0 ? "vétel" : "eladás"} ${esc(j.k)}: ${JEL_VEGE[j.ok]}, <b class="${j.e >= 0 ? "up" : "down"}">${esc(szaz(j.e))}</b></p>`).join("")
+    + (T4 ? `<p class="lab"><b>Gyors</b> (4 órás grafikon: a trend egy megpihenés után továbbindul) a múltban: ${mult(T4)}</p>` : "")
+    + (T ? `<p class="lab"><b>Nagy</b> (az ár áttöri a 20 napos csúcsát vagy mélypontját) a múltban: ${mult(T)} A múltból nem következik, hogy ezután is így lesz.</p>` : "")
     + `<p class="lab">A tét a kereted legfeljebb negyede, és a stopnál kb. a kereted 2%-át veszítheted. Egyszerre legfeljebb 3 jelzésbe szállj be. Az árak dollárban vannak, a brókerednél kicsit eltérhetnek. Az oldal nem köt helyetted.</p>`;
 }
 // Az értesítés szövegét a sw.js rakja össze, neki itt hagyjuk a keretet.

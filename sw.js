@@ -1,6 +1,6 @@
 // Offline működés: az app saját fájljait eltárolja, az árfolyamokat mindig a netről kéri.
 // Ha módosítod az appot, emeld meg a verziót, hogy a telefon is frissüljön.
-const VERZIO = "befseged-v18";
+const VERZIO = "befseged-v19";
 const FAJLOK = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png",
                 "icon-maskable-512.png", "apple-touch-icon.png",
                 "asztal.html", "asztal.webmanifest", "asztal-192.png", "asztal-512.png", "asztal-maskable-512.png", "asztal-apple-180.png"];
@@ -29,19 +29,21 @@ self.addEventListener("fetch", e => {
 // Jelzés érkezett: a push üres, a részleteket az asztal szerverétől kérjük le.
 const SZERVER = "https://befektetesi-seged.magyarmaate.workers.dev";
 const sz = (x, d = 2) => x.toLocaleString("hu-HU", { minimumFractionDigits: d, maximumFractionDigits: d }).replace("-", "−");
-async function jelSzoveg() {
-  const v = await (await fetch(SZERVER + "/jelzes.json", { cache: "no-store" })).json(), h = v.hir;
-  if (!h || v.proba > (h.tv || h.t)) return { cim: "Működik az értesítés", szoveg: "Ilyen üzenet jön, ha a csapat belépőt talál.", id: "proba" };
-  const a = x => sz(x, x < 10 ? 4 : 2), szazalek = x => (x >= 0 ? "+" : "") + sz(x * 100, 1) + "%";
-  if (h.ok) return { cim: `${h.nev}: ${h.ok === "cel" ? "elérte a célt" : h.ok === "stop" ? "elérte a stopot" : "lejárt a jelzés"}`, szoveg: `Eredmény: ${szazalek(h.e)}. Ha benne vagy, nézd meg, lezárult-e nálad.`, id: h.id + "v" };
+async function jelSzoveg() {   // egy percben több jelzés is jöhet
+  const v = await (await fetch(SZERVER + "/jelzes.json", { cache: "no-store" })).json(), l = v.hirek?.length ? v.hirek : v.hir ? [v.hir] : [];
+  if (!l.length || v.proba > (l[0].tv || l[0].t)) return [{ cim: "Működik az értesítés", szoveg: "Ilyen üzenet jön, ha a csapat belépőt talál.", id: "proba" }];
   let k = 50; try { k = parseFloat((await (await (await caches.open("beall")).match("/keret")).text()).replace(",", ".")) || 50; } catch {}
-  const st = Math.abs(h.stop / h.be - 1), tet = Math.min(k * 0.25, k * 0.02 / st);
-  return { cim: `${h.ir > 0 ? "VÉTEL" : "ELADÁS (esésre)"}: ${h.nev} ${a(h.be)}`, id: h.id,
-    szoveg: `Tét: ${sz(tet)} €\nStop: ${a(h.stop)}, cél: ${a(h.cel)}\nHa bejön: +${sz(tet * (Math.abs(h.cel / h.be - 1) - 0.003))} €, ha nem: −${sz(tet * (st + 0.003))} €` };
+  const a = x => sz(x, x < 10 ? 4 : 2), szazalek = x => (x >= 0 ? "+" : "") + sz(x * 100, 1) + "%";
+  return l.slice(0, 5).map(h => {
+    if (h.ok) return { cim: `${h.nev}: ${h.ok === "cel" ? "elérte a célt" : h.ok === "stop" ? "elérte a stopot" : "lejárt a jelzés"}`, szoveg: `Eredmény: ${szazalek(h.e)}. Ha benne vagy, nézd meg, lezárult-e nálad.`, id: h.id + "v" };
+    const st = Math.abs(h.stop / h.be - 1), tet = Math.min(k * 0.25, k * 0.02 / st);
+    return { cim: `${h.ir > 0 ? "VÉTEL" : "ELADÁS (esésre)"}: ${h.nev} ${a(h.be)}`, id: h.id,
+      szoveg: `${h.gyors ? "Gyors" : "Nagy"} jelzés · tét: ${sz(tet)} €\nStop: ${a(h.stop)}, cél: ${a(h.cel)}\nHa bejön: +${sz(tet * (Math.abs(h.cel / h.be - 1) - 0.003))} €, ha nem: −${sz(tet * (st + 0.003))} €` };
+  });
 }
 self.addEventListener("push", e => {
-  e.waitUntil(jelSzoveg().catch(() => ({ cim: "Új jelzés az asztalon", szoveg: "Nyisd meg az appot a részletekért.", id: "uj" }))
-    .then(u => self.registration.showNotification(u.cim, { body: u.szoveg, icon: "asztal-192.png", badge: "asztal-192.png", tag: u.id, lang: "hu" })));
+  e.waitUntil(jelSzoveg().catch(() => [{ cim: "Új jelzés az asztalon", szoveg: "Nyisd meg az appot a részletekért.", id: "uj" }])
+    .then(l => Promise.all(l.map(u => self.registration.showNotification(u.cim, { body: u.szoveg, icon: "asztal-192.png", badge: "asztal-192.png", tag: u.id, lang: "hu" })))));
 });
 self.addEventListener("notificationclick", e => {
   e.notification.close();

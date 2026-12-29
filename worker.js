@@ -476,51 +476,71 @@ function napJel(S, p) {
   const ir = p > S.csucs && p > S.s50 && p > S.s100 ? 1 : p < S.mely && p < S.s50 && p < S.s100 ? -1 : 0;
   return ir && { ir, be: p, stop: p - ir * JEL.stop * S.at, cel: p + ir * JEL.cel * S.at, tav: Math.abs(p - (ir > 0 ? S.csucs : S.mely)) / S.at, kesobb: (ir > 0 ? S.csucs : S.mely) + ir * 2 * JEL.kesik * S.at };
 }
-function jelTeszt(adat) {   // ugyanez a szabály az elmúlt kb. 2 év napi árain, díjakkal
-  const e = [];
+// Gyors jelzés, 4 órás gyertyákon: a trend irányába, amikor egy visszahúzódás után újra megindul az ár.
+// Stop 1,5 ATR, a cél ennek másfélszerese, legfeljebb 8 napig él.
+const GY4 = { stop: 1.5, cel: 2.25, gyertya: 48, max: 8 * 864e5, kesik: 0.25, egyszerre: 5 };
+function gySzint(z) {   // z: lezárt 4 órás gyertyák
+  if (z.length < 205) return null;
+  const zc = z.map(x => x.c), r = [0, 1, 2].map(n => rsi(zc.slice(0, zc.length - n)));
+  return { h: z.at(-1).h, l: z.at(-1).l, c: z.at(-1).c, s20: sma(zc, 20), s50: sma(zc, 50), s200: sma(zc, 200), rMin: Math.min(...r), rMax: Math.max(...r), at: atr(z) };
+}
+function gyJel(S, p) {
+  const ir = p > S.h && S.s20 > S.s50 && S.c > S.s50 && S.rMin < 45 && p > S.s200 ? 1 : p < S.l && S.s20 < S.s50 && S.c < S.s50 && S.rMax > 55 && p < S.s200 ? -1 : 0;
+  const alap = ir > 0 ? S.h : S.l;
+  return ir && { ir, be: p, stop: p - ir * GY4.stop * S.at, cel: p + ir * GY4.cel * S.at, tav: Math.abs(p - alap) / S.at, kesobb: alap + ir * 2 * GY4.kesik * S.at };
+}
+const FAJ = {
+  nagy: { kezd: 105, szint: napSzint, jel: napJel, fel: S => S.csucs, le: S => S.mely, max: 20 },
+  gyors: { kezd: 205, szint: gySzint, jel: gyJel, fel: S => S.h, le: S => S.l, max: GY4.gyertya } };
+function jelTeszt(adat, faj = "nagy") {   // ugyanez a szabály a múltbeli árakon, díjakkal
+  const e = [], F = FAJ[faj];
   for (const k in adat) {
     const b = adat[k]; let szabad = 0;
-    for (let i = 110; i < b.length - 1; i++) {
+    for (let i = F.kezd + 5; i < b.length - 1; i++) {
       if (i < szabad) continue;
-      const S = napSzint(b.slice(i - 105, i)), g = b[i];
-      const j = (g.h > S.csucs && napJel(S, Math.max(g.o, S.csucs * 1.0001))) || (g.l < S.mely && napJel(S, Math.min(g.o, S.mely * 0.9999)));
+      const S = F.szint(b.slice(i - F.kezd, i)), g = b[i], f = F.fel(S), l = F.le(S);
+      const j = (g.h > f && F.jel(S, Math.max(g.o, f * 1.0001))) || (g.l < l && F.jel(S, Math.min(g.o, l * 0.9999)));
       if (!j) continue;
-      const tav = JEL.stop * S.at; let r = null, n = i + 1;
+      const tav = Math.abs(j.be - j.stop); let r = null, n = i + 1;
       if ((j.ir > 0 ? g.l <= j.stop : g.h >= j.stop) && (g.c - j.be) * j.ir < 0) r = -1;
       for (; r === null && n < b.length; n++) {
         if (j.ir > 0 ? b[n].l <= j.stop : b[n].h >= j.stop) r = -1;
-        else if (j.ir > 0 ? b[n].h >= j.cel : b[n].l <= j.cel) r = JEL.cel / JEL.stop;
-        else if (n - i >= 20) r = j.ir * (b[n].c - j.be) / tav;
+        else if (j.ir > 0 ? b[n].h >= j.cel : b[n].l <= j.cel) r = Math.abs(j.cel - j.be) / tav;
+        else if (n - i >= F.max) r = j.ir * (b[n].c - j.be) / tav;
       }
       if (r === null) break;
       e.push({ t: g.t, ir: j.ir, sz: (r * tav / j.be) - 2 * DIJ, r: r - 2 * DIJ * j.be / tav }); szabad = n;
     }
   }
-  const t0 = adat.BTC[110].t, t1 = adat.BTC.at(-1).t, at = (a, f) => a.length ? a.reduce((s, x) => s + f(x), 0) / a.length : 0;
+  const t0 = adat.BTC[F.kezd + 5].t, t1 = adat.BTC.at(-1).t, at = (a, f) => a.length ? a.reduce((s, x) => s + f(x), 0) / a.length : 0;
   const o = a => ({ db: a.length, jo: a.filter(x => x.sz > 0).length, atl: +at(a, x => x.sz).toFixed(4), r: +at(a, x => x.r).toFixed(3) });
   const q = [0, 1, 2, 3].map(n => o(e.filter(x => Math.min(3, Math.floor(4 * (x.t - t0) / (t1 - t0 + 1))) === n)));
   return { t: Date.now(), nap: Math.round((t1 - t0) / 864e5), mind: o(e), fel: o(e.filter(x => x.ir > 0)), le: o(e.filter(x => x.ir < 0)), negyed: q };
 }
 function jelFrissit(A) {   // percenként: új jelzés, vagy egy élő jelzés vége. Visszaadja, miről kell szólni.
   const J = A.jelz = A.jelz || { tol: Date.now(), elo: [], vege: [], n: 0, jo: 0, ossz: 0 }, t = Date.now(), hir = [];
-  const nap = x => Math.floor(x / 864e5);
+  J.gy = J.gy || { n: 0, jo: 0, ossz: 0 };
+  const nap = x => Math.floor(x / 864e5), negy = x => Math.floor(x / 144e5);
   J.elo = J.elo.filter(j => {
     const p = A.arak?.[j.k]?.ar; if (p == null) return true;
-    const ok = (p - j.cel) * j.ir >= 0 ? "cel" : (p - j.stop) * j.ir <= 0 ? "stop" : t - j.t > JEL.max ? "lejart" : null;
+    const ok = (p - j.cel) * j.ir >= 0 ? "cel" : (p - j.stop) * j.ir <= 0 ? "stop" : t - j.t > (j.gyors ? GY4.max : JEL.max) ? "lejart" : null;
     if (!ok) return true;
-    const e = j.ir * (p / j.be - 1) - 2 * DIJ, v = { ...j, ok, ki: p, tv: t, e };
-    J.vege = [v, ...J.vege].slice(0, 40); J.n++; if (e > 0) J.jo++; J.ossz += e; hir.push(v);
+    const e = j.ir * (p / j.be - 1) - 2 * DIJ, v = { ...j, ok, ki: p, tv: t, e }, O = j.gyors ? J.gy : J;
+    J.vege = [v, ...J.vege].slice(0, 60); O.n++; if (e > 0) O.jo++; O.ossz += e; hir.push(v);
     return false;
   });
-  for (const m of PIACOK) {
-    const S = A.szint?.[m.k], p = A.arak?.[m.k]?.ar;
-    if (!S?.at || p == null || nap(S.t) !== nap(t) || J.elo.some(j => j.k === m.k) || J.vege.some(j => j.k === m.k && nap(j.tv) === nap(t))) continue;
-    const j = napJel(S, p); if (!j || j.tav > JEL.kesik) continue;
-    const uj = { id: m.k + t.toString(36), k: m.k, nev: m.nev, ir: j.ir, be: p, stop: j.stop, cel: j.cel, kesobb: j.kesobb, t };
+  for (const gyors of [false, true]) for (const m of PIACOK) {
+    const S = (gyors ? A.szint4 : A.szint)?.[m.k], p = A.arak?.[m.k]?.ar, idok = gyors ? negy : nap;
+    if (!S?.at || p == null || idok(S.t) !== idok(t)) continue;
+    if (J.elo.some(j => j.k === m.k && !!j.gyors === gyors) || J.vege.some(j => j.k === m.k && !!j.gyors === gyors && idok(j.tv) === idok(t))) continue;
+    if (gyors && J.elo.filter(j => j.gyors).length >= GY4.egyszerre) break;
+    const j = (gyors ? gyJel : napJel)(S, p);
+    if (!j || j.tav > (gyors ? GY4 : JEL).kesik || J.elo.some(x => x.k === m.k && x.ir !== j.ir)) continue;   // egy piacon ne szóljon egyszerre két irányba
+    const uj = { id: m.k + (gyors ? "g" : "") + t.toString(36), k: m.k, nev: m.nev, ir: j.ir, be: p, stop: j.stop, cel: j.cel, kesobb: j.kesobb, t, ...(gyors ? { gyors: true } : {}) };
     J.elo.unshift(uj); hir.push(uj);
   }
-  for (const h of hir) A.naplo.unshift({ t, ag: "fonok", k: h.k, msg: h.ok ? `JELZÉS vége: ${h.nev} ${h.ok === "cel" ? "elérte a célt" : h.ok === "stop" ? "elérte a stopot" : "lejárt"}, ${szaz(h.e)}` : `JELZÉS: ${h.ir > 0 ? "VÉTEL" : "ELADÁS esésre"} ${h.nev}, stop ${arF(PIACOK.find(m => m.k === h.k), h.stop)}, cél ${arF(PIACOK.find(m => m.k === h.k), h.cel)}` });
-  if (hir.length) J.hir = hir[hir.length - 1];
+  for (const h of hir) A.naplo.unshift({ t, ag: "fonok", k: h.k, msg: h.ok ? `JELZÉS vége: ${h.nev} ${h.ok === "cel" ? "elérte a célt" : h.ok === "stop" ? "elérte a stopot" : "lejárt"}, ${szaz(h.e)}` : `${h.gyors ? "GYORS JELZÉS" : "NAGY JELZÉS"}: ${h.ir > 0 ? "VÉTEL" : "ELADÁS esésre"} ${h.nev}, stop ${arF(PIACOK.find(m => m.k === h.k), h.stop)}, cél ${arF(PIACOK.find(m => m.k === h.k), h.cel)}` });
+  if (hir.length) { J.hir = hir[hir.length - 1]; J.hirek = hir; }
   return hir;
 }
 
@@ -583,28 +603,32 @@ export class Asztal {
       let hir = [];
       try { hir = await this.jelzesek(A); } catch (e) { A.jelHiba = String(e?.message || e); }
       await this.tar.put("allapot", A);
-      if (hir.length) { try { await this.ertesit(); } catch {} }
+      const ora = +new Date().toLocaleString("en-GB", { timeZone: "Europe/Budapest", hour: "2-digit", hour12: false });
+      if (hir.some(h => !h.gyors || (ora >= 7 && ora < 23))) { try { await this.ertesit(); } catch {} }   // a gyors jelzés éjjel nem ébreszt
       return A;
     })();
     try { return await this.fut; } finally { this.fut = null; }
   }
 
-  // Naponta egyszer, percenként egy piacot, letölti a napi gyertyákat; utána a percenkénti árakkal figyel.
+  // Napi gyertyák naponta, 4 órásak 4 óránként, percenként legfeljebb egy letöltés; közben a percenkénti árakkal figyel.
   async jelzesek(A) {
-    const nap = x => Math.floor(x / 864e5), most = Date.now(); A.szint = A.szint || {};
-    const m = PIACOK.find(x => x.kr && nap(A.szint[x.k]?.t || 0) !== nap(most) && most - (A.szint[x.k]?.proba || 0) > 600e3);
-    if (m && most % 864e5 > 120e3) {
-      A.szint[m.k] = { ...A.szint[m.k], proba: most };
-      try {
-        const j = await json(`${KRAKEN}/OHLC?pair=${m.kr}&interval=1440`), kulcs = Object.keys(j.result).find(k => k !== "last");
-        const z = j.result[kulcs].map(r => ({ t: r[0] * 1000, o: +r[1], h: +r[2], l: +r[3], c: +r[4] })).filter(x => nap(x.t) < nap(most));
-        await this.tar.put("nap:" + m.k, z);
-        A.szint[m.k] = { ...napSzint(z), t: most };
-      } catch {}
-    } else if (!m && (!A.jelteszt || most - A.jelteszt.t > 864e5 || A.jelteszt.v !== JEL_V)) {
-      const adat = {};
-      for (const x of PIACOK.filter(y => y.kr)) { const z = await this.tar.get("nap:" + x.k); if (z?.length > 200) adat[x.k] = z; }
-      if (adat.BTC) A.jelteszt = { ...jelTeszt(adat), v: JEL_V };
+    const most = Date.now(); let toltott = false;
+    for (const [mezo, tar, perc, hossz, szint, faj, eredm] of [["szint", "nap:", 1440, 864e5, napSzint, "nagy", "jelteszt"], ["szint4", "negy:", 240, 144e5, gySzint, "gyors", "jelteszt4"]]) {
+      const idok = x => Math.floor(x / hossz), L = A[mezo] = A[mezo] || {};
+      const m = PIACOK.find(x => x.kr && idok(L[x.k]?.t || 0) !== idok(most) && most - (L[x.k]?.proba || 0) > 600e3);
+      if (m && !toltott && most % hossz > 60e3) {
+        toltott = true; L[m.k] = { ...L[m.k], proba: most };
+        try {
+          const j = await json(`${KRAKEN}/OHLC?pair=${m.kr}&interval=${perc}`), kulcs = Object.keys(j.result).find(k => k !== "last");
+          const z = j.result[kulcs].map(r => ({ t: r[0] * 1000, o: +r[1], h: +r[2], l: +r[3], c: +r[4] })).filter(x => idok(x.t) < idok(most));
+          await this.tar.put(tar + m.k, z);
+          L[m.k] = { ...szint(z), t: most };
+        } catch {}
+      } else if (!m && !toltott && (!A[eredm] || most - A[eredm].t > 864e5 || A[eredm].v !== JEL_V)) {
+        toltott = true; const adat = {};
+        for (const x of PIACOK.filter(y => y.kr)) { const z = await this.tar.get(tar + x.k); if (z?.length > 250) adat[x.k] = z; }
+        if (adat.BTC) A[eredm] = { ...jelTeszt(adat, faj), v: JEL_V };
+      }
     }
     return jelFrissit(A);
   }
@@ -629,7 +653,7 @@ export class Asztal {
       return Response.json(v);
     }
     if (ut === "/kulcs") return Response.json({ kulcs: (await kulcsPar(this.tar)).nyilv });
-    if (ut === "/jelzes.json") { const A = await this.tar.get("allapot"); return Response.json({ proba: (await this.tar.get("probaT")) || 0, hir: A?.jelz?.hir || null }); }
+    if (ut === "/jelzes.json") { const A = await this.tar.get("allapot"); return Response.json({ proba: (await this.tar.get("probaT")) || 0, hir: A?.jelz?.hir || null, hirek: A?.jelz?.hirek || [] }); }
     if (ut === "/feliratkozas") {   // { vegpont, ki? }: csak a nagy push-szolgáltatók címeit fogadja el
       const { vegpont, ki } = await keres.json().catch(() => ({}));
       if (typeof vegpont !== "string" || vegpont.length > 1000 || !PUSH_HOST.test(vegpont)) return Response.json({ hiba: "rossz cím" }, { status: 400 });
@@ -645,7 +669,7 @@ export class Asztal {
   }
 }
 
-const JEL_V = 1;
+const JEL_V = 2;
 const TESZT_V = 5;   // emeld, ha a szabályok változnak
 const FEJ = { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" };
 const asztal = env => env.ASZTAL.get(env.ASZTAL.idFromName("fo"));
