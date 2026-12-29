@@ -584,7 +584,8 @@ function rvCeg(F, ar, k) {   // F: { tipus: [[dátum, érték], ...] } negyedév
   const ut = n => F[n]?.at(-1)?.[1] ?? null, bev = (F.quarterlyTotalRevenue?.length ? F.quarterlyTotalRevenue : F.quarterlyOperatingRevenue) || [], u = bev.at(-1);
   const tavaly = u && bev.find(([d]) => Math.abs((Date.parse(u[0]) - Date.parse(d)) / 864e5 - 365) < 25), nov = tavaly?.[1] > 0 ? u[1] / tavaly[1] - 1 : null;
   const pr = F.quarterlyNetIncome || [], ny = u && pr.find(([d]) => d === u[0]), marzs = ny && u[1] > 0 ? ny[1] / u[1] : null;
-  const e = (F.quarterlyDilutedEPS || []).slice(-4), eps = e.length === 4 && Date.parse(e[3][0]) - Date.parse(e[0][0]) < 300 * 864e5 ? e.reduce((x, y) => x + y[1], 0) : null, pe = eps == null ? null : eps > 0 ? ar / eps : Infinity;
+  // P/E: piaci érték (ár × részvények száma) osztva az utolsó négy negyedév profitjával
+  const e = pr.slice(-4), evi = e.length === 4 && Date.parse(e[3][0]) - Date.parse(e[0][0]) < 300 * 864e5 ? e.reduce((x, y) => x + y[1], 0) : null, reszv = ut("quarterlyOrdinarySharesNumber") ?? ut("quarterlyShareIssued"), pe = evi == null || !reszv ? null : evi > 0 ? ar * reszv / evi : Infinity;
   const toke = ut("quarterlyStockholdersEquity"), ados = ut("quarterlyTotalDebt"), da = toke > 0 && ados != null && !["JPM"].includes(k) ? ados / toke : null;
   const reszek = [nov != null && 100 * hatar(nov, -0.05, 0.25), marzs != null && 100 * hatar(marzs, 0, 0.30), pe != null && (pe === Infinity ? 0 : 100 * (1 - hatar(pe, 15, 60))), da != null && 100 * (1 - hatar(da, 0.3, 2.5))].filter(x => x !== false);
   if (reszek.length < 2) return { p: 50, nincs: true, m: "nincs elég cégadat, semleges pont" };
@@ -622,7 +623,7 @@ function rvPont(r) { const p = Object.entries(RVB.sulyok).reduce((s, [n, w]) => 
 async function rvFut(A, tar, AI) {
   const t = Date.now(), M = A.rv = A.rv || { kezdo: KEZDO, keszpenz: KEZDO, pozik: [], kotesek: [], naplo: [], gorbe: [[t, KEZDO, KEZDO]], elemzes: null, strat: {}, bench: null, indulas: t, kor: 0, utolsoKor: [], megb: [], arak: {}, fal: {}, lista: {}, proba: {}, arT: 0, nyitva: false };
   const ar = k => M.arak[k]?.ar ?? null, eg = () => M.keszpenz + M.pozik.reduce((s, p) => s + p.db * (ar(p.k) ?? p.be), 0), nevE = k => RV.find(m => m.k === k).nev;
-  const U = [], mond = (ag, msg, k) => U.push(k ? { ag, msg, k } : { ag, msg }), nap = rvNap(t); let friss = null, uj = null;
+  const U = [], mond = (ag, msg, k) => U.push(k ? { ag, msg, k } : { ag, msg }), nap = rvNap(t) + "/2"; let friss = null, uj = null;
   M.kor++;
   // 1. árak: nyitva tartás alatt 5 percenként egy kérés az összes papírra, zárva félóránként
   if (t - M.arT > (M.nyitva ? 5 : 15) * 60e3 - 5e3) {
@@ -646,12 +647,12 @@ async function rvFut(A, tar, AI) {
     if (!M.arak[m.k]) M.arak[m.k] = { ar: z.at(-1).c, valt: z.at(-1).c / z.at(-2).c - 1, t: z.at(-1).t };
     if (m.k === "SPY") { M.spyNap = nap; M.spy = z.slice(-70).map(x => ({ t: x.t, c: x.c })); }
     else {
-      let F = await tar.get("rvc:" + m.k);
+      let F = await tar.get("rvc2:" + m.k);
       if (!F || t - F.t > 7 * 864e5) {
         try {
-          const j = await yh(`/ws/fundamentals-timeseries/v1/finance/timeseries/${m.k}?symbol=${m.k}&type=quarterlyTotalRevenue,quarterlyOperatingRevenue,quarterlyNetIncome,quarterlyDilutedEPS,quarterlyTotalDebt,quarterlyStockholdersEquity&period1=${Math.floor(t / 1000) - 640 * 86400}&period2=${Math.floor(t / 1000)}`), d = {};
+          const j = await yh(`/ws/fundamentals-timeseries/v1/finance/timeseries/${m.k}?symbol=${m.k}&type=quarterlyTotalRevenue,quarterlyOperatingRevenue,quarterlyNetIncome,quarterlyOrdinarySharesNumber,quarterlyShareIssued,quarterlyTotalDebt,quarterlyStockholdersEquity&period1=${Math.floor(t / 1000) - 640 * 86400}&period2=${Math.floor(t / 1000)}`), d = {};
           for (const r of j.timeseries.result) { const n = r.meta.type[0]; d[n] = (r[n] || []).filter(Boolean).map(x => [x.asOfDate, x.reportedValue.raw]).sort((a, b) => a[0] < b[0] ? -1 : 1); }
-          F = { t, d }; await tar.put("rvc:" + m.k, F);
+          F = { t, d }; await tar.put("rvc2:" + m.k, F);
         } catch (e) { if (!F) F = { d: {} }; M.cegHiba = `${m.k}: ${e.message}`; }
       }
       const r = { tech: rvTech(z, M.spy), ceg: rvCeg(F.d, ar(m.k), m.k), kock: rvKock(z) };
@@ -686,7 +687,8 @@ async function rvFut(A, tar, AI) {
       erint = x.k; lepes.push(`Vétel: ${x.k} ${usd(ert)} értékben`); meret = [`${x.k}: a számla 18%-a, stop ${szam(a - RVB.stop * x.atr)} $-nál.`, x.k];
     }
   }
-  if (!M.bench && M.nyitva && ar("SPY")) M.bench = { t, btc: ar("SPY") };   // akkortól mérünk, amikor venni is lehet
+  if (M.bench && M.bench.t < Date.UTC(2026, 11, 30, 6)) M.bench = null;   // az első este még nem lehetett venni
+  if (!M.bench && M.nyitva && kesz === RV.length - 1 && ar("SPY")) M.bench = { t, btc: ar("SPY") };   // akkortól mérünk, amikor venni is lehet
   // 4. mit mondanak
   const e = eg(), f = uj || L[0], ma = budapestNap(t); if (M.napKulcs !== ma) { M.napKulcs = ma; M.napKezd = e; }
   mond("gyujto", `${M.nyitva ? "Nyitva az amerikai tőzsde" : "Zárva az amerikai tőzsde"} · S&P 500 ${szaz(M.arak.SPY?.valt ?? 0)}`, "SPY");
