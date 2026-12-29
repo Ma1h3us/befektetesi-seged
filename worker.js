@@ -21,7 +21,8 @@ const PIACOK = [
   { k: "XAU", nev: "Arany/USD", kr: "PAXGUSD", kulcs: ["PAXGUSD"] },
   { k: "EUR", nev: "EUR/USD", fx: true }];
 // Bátrabb tesztbeállítás: 1 órás gyertyák, 2% kockázat, legfeljebb 3 pozíció, egyenként 25%; a maradék kb. 25% tartalék.
-const KEZDO = 10000, DIJ = 0.0015, KOCKAZAT = 0.02, MAX_POZ = 3, MAX_SULY = 0.25, NAPI_LIMIT = 0.06;
+const KEZDO = 50,   // induló virtuális pénz dollárban: akkora, amekkorával élesben is indulna
+   DIJ = 0.0015, KOCKAZAT = 0.02, MAX_POZ = 3, MAX_SULY = 0.25, NAPI_LIMIT = 0.06;
 // Esésvétel: visszapattanásra játszik, fix céllal, szoros stoppal, legfeljebb egy napig tartja.
 const ESES_RSI = 35, ESES_CEL_R = 1.5, ESES_MAX_ORA = 24, ESES_SZUNET_ORA = 3;
 // Csere: ha minden hely tele van, egy erős új jelért eladja a leggyengébb, egy helyben álló pozíciót.
@@ -32,7 +33,9 @@ const GYERTYA_PERC = 5, GYERTYA_KORONKENT = 4, KEZI_SZUNET_MP = 20;
 const varj = ms => new Promise(r => setTimeout(r, ms));
 const szam = (x, d = 2) => x.toLocaleString("hu-HU", { minimumFractionDigits: d, maximumFractionDigits: d }).replace(/\u00a0/g, " ").replace("-", "−");
 const arF = (m, x) => m.k === "EUR" ? szam(x, 5) : szam(x, x < 10 ? 4 : 2);
-const usd = x => szam(x) + " $";
+const usd = x => szam(x, x !== 0 && Math.abs(x) < 1 ? 3 : 2) + " $";
+// darabszám 4 értékes jegyre, mert 12 dollárért néha csak 0,0002 BTC jön ki
+const dbF = x => szam(x, x > 0 ? Math.min(8, Math.max(0, 3 - Math.floor(Math.log10(x)))) : 0);
 const szaz = x => (x >= 0 ? "+" : "") + szam(x * 100, 2) + "%";
 const budapestNap = t => new Date(t).toLocaleDateString("hu-HU", { timeZone: "Europe/Budapest" });
 const sma = (a, n) => a.length < n ? null : a.slice(-n).reduce((s, x) => s + x, 0) / n;
@@ -83,7 +86,7 @@ const NEVELO = k => ["ETH", "XRP", "ADA", "AVAX", "LTC", "XAU", "EUR"].includes(
 const STRAT = { kitores: "kitörés", eses: "esésvétel" };
 
 const ures = () => ({
-  v: 1, keszpenz: KEZDO, pozik: [], kotesek: [], naplo: [], gorbe: [[Date.now(), KEZDO, KEZDO]], elemzes: null,
+  v: 1, kezdo: KEZDO, keszpenz: KEZDO, pozik: [], kotesek: [], naplo: [], gorbe: [[Date.now(), KEZDO, KEZDO]], elemzes: null,
   napKezd: null, nap: null, lehul: {}, bench: null, megb: [], indulas: Date.now(), kor: 0, utolsoKor: [], arak: {}, fal: {} });
 
 // Egy teljes kör: A az állapot, GY a gyertyák piaconként ({bars, ido, ido_kod}). Visszaadja a frissült piacokat.
@@ -197,7 +200,7 @@ async function korFut(A, GY) {
       if (!j || !j.ok) { mond("meret", "Nincs mit méreteznem.", c.latott); return; }
       const eg = egyenleg(), stop = j.stop;
       j.db = Math.min(eg * KOCKAZAT / (j.p - stop), eg * MAX_SULY / j.p);
-      mond("meret", `${szam(j.db, j.p > 100 ? 5 : 2)} ${j.m.k} ≈ ${usd(j.db * j.p)}, stop ${arF(j.m, stop)}, kockázat ${usd(j.db * (j.p - stop))}`, j.m.k);
+      mond("meret", `${dbF(j.db)} ${j.m.k} ≈ ${usd(j.db * j.p)}, stop ${arF(j.m, stop)}, kockázat ${usd(j.db * (j.p - stop))}`, j.m.k);
     }],
     ["kock", async c => {
       const j = c.jel, eg = egyenleg(), ma = budapestNap(Date.now());
@@ -251,7 +254,7 @@ async function korFut(A, GY) {
         A.keszpenz -= j.db * be;
         A.pozik.push({ k: j.m.k, db: j.db, be, stop: j.stop, csucs: j.p, t: Date.now(), strat: j.strat, r0: be - j.stop, ...(j.cel ? { cel: j.cel } : {}) });
         erintett = j.m.k;
-        lepes.push(`Vétel (${STRAT[j.strat]}): ${szam(j.db, j.p > 100 ? 5 : 2)} ${j.m.k} ${arF(j.m, j.p)}-n`);
+        lepes.push(`Vétel (${STRAT[j.strat]}): ${dbF(j.db)} ${j.m.k} ${arF(j.m, j.p)}-n`);
         megb({ tip: "VÉTEL", k: j.m.k, ar: j.p, suly: j.db * j.p / egyenleg(), stop: j.stop, strat: j.strat, ...(j.cel ? { cel: j.cel } : {}) });
       }
       kotes = lepes.length > 0;
@@ -262,7 +265,7 @@ async function korFut(A, GY) {
       if (!A.bench && ar("BTC")) A.bench = { t: Date.now(), btc: ar("BTC") };
       if (kotes || Date.now() - (A.gorbe.at(-1)?.[0] || 0) > 10 * 60e3) {
         const tart = A.bench && ar("BTC") ? KEZDO * ar("BTC") / A.bench.btc : KEZDO;
-        A.gorbe.push([Date.now(), Math.round(eg * 100) / 100, Math.round(tart * 100) / 100]);
+        A.gorbe.push([Date.now(), +eg.toPrecision(7), +tart.toPrecision(7)]);
         // hosszú futásnál a régi felét ritkítja, így a görbe eleje sem vész el
         if (A.gorbe.length > 2000) A.gorbe = A.gorbe.filter((_, i) => i === 0 || i >= 1000 || i % 2 === 0);
       }
@@ -366,6 +369,21 @@ async function visszateszt() {
   return { t: Date.now(), tol: t0, ig: t1, egesz: sor(adat), elsoFel: sor(elso), masodikFel: sor(masodik) };
 }
 
+// Ha megváltozott az induló összeg, a meglévő állást arányosan átszámolja: a futási idő, a pozíciók és a százalékok maradnak.
+function atmeretez(A) {
+  const regi = A.kezdo || 10000, q = KEZDO / regi;
+  if (q === 1) { A.kezdo = KEZDO; return false; }
+  A.keszpenz *= q;
+  for (const p of A.pozik) p.db *= q;
+  for (const k of A.kotesek) { k.db *= q; k.pnl *= q; }
+  for (const e of Object.values(A.strat || {})) e.pnl *= q;
+  A.gorbe = A.gorbe.map(([t, a, b]) => [t, +(a * q).toPrecision(7), +(b * q).toPrecision(7)]);
+  if (A.napKezd) A.napKezd *= q;
+  A.kezdo = KEZDO;
+  A.naplo.unshift({ t: Date.now(), ag: "fonok", msg: `Átálltunk ${szam(regi, 0)} $-ról ${szam(KEZDO, 0)} $-ra. Minden összeget arányosan átszámoltam, a százalékok nem változtak. A korábbi sorokban még a régi összegek vannak.` });
+  return true;
+}
+
 // ---------- az asztal őre ----------
 export class Asztal {
   constructor(state) { this.tar = state.storage; this.fut = null; }
@@ -375,6 +393,7 @@ export class Asztal {
     this.fut = (async () => {
       const A = (await this.tar.get("allapot")) || ures();
       if (kezi && A.frissitve && Date.now() - A.frissitve < KEZI_SZUNET_MP * 1000) return A;
+      if (A.kezdo !== KEZDO) { await this.tar.put("allapot-mentes", structuredClone(A)); atmeretez(A); }
       const GY = {};
       for (const m of PIACOK) { const g = await this.tar.get("gy:" + m.k); if (g) GY[m.k] = g; }
       const frissult = await korFut(A, GY);
