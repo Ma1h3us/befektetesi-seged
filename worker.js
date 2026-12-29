@@ -425,6 +425,49 @@ function jelTeszt(adat, faj = "nagy") {   // ugyanez a szabály a múltbeli ára
   const q = [0, 1, 2, 3].map(n => o(e.filter(x => Math.min(3, Math.floor(4 * (x.t - t0) / (t1 - t0 + 1))) === n)));
   return { t: Date.now(), nap: Math.round((t1 - t0) / 864e5), mind: o(e), fel: o(e.filter(x => x.ir > 0)), le: o(e.filter(x => x.ir < 0)), negyed: q };
 }
+// Ugyanazok a belépők, más-más kiszállással. Az eredmény R-ben: 1 R = amennyit a stopnál buksz. Csak mér, az élő szabályt nem érinti.
+// cel: a kiszálló ár R-ben · fel: itt eladja a felét, a maradék stopja a belépőre jön · nulla: ettől a nyereségtől a stop a belépőn · huz: a stop ennyi R-rel követi a legjobb zárót
+const KISZ = { "cel0.15": { cel: 0.15 }, "cel0.35": { cel: 0.35 }, "cel0.5": { cel: 0.5 }, "cel0.75": { cel: 0.75 }, "cel1": { cel: 1 }, "cel1.5 (mostani)": { cel: 1.5 }, "cel2": { cel: 2 }, "cel3": { cel: 3 },
+  "fele0.5": { cel: 1.5, fel: 0.5 }, "fele1": { cel: 1.5, fel: 1 }, "nulla0.5": { cel: 1.5, nulla: 0.5 }, "nulla1": { cel: 1.5, nulla: 1 }, "huz1": { cel: 99, huz: 1 }, "huz1.5": { cel: 99, huz: 1.5 } };
+function kiszFut(b, i, j, max, V) {
+  const tav = Math.abs(j.be - j.stop), R = p => j.ir * (p - j.be) / tav;
+  let st = -1, zart = 0, resz = 1, legjobb = 0;
+  for (let n = i; n < b.length; n++) {
+    const g = b[n], ro = R(g.o), jo = Math.max(R(g.h), R(g.l)), rossz = Math.min(R(g.h), R(g.l)), rc = R(g.c);
+    if (rossz <= st && (n > i || rc < 0)) return zart + resz * (n > i ? Math.min(st, ro) : st);   // egy gyertyán belül a stop az első; résnél a nyitó ár
+    if (V.fel && resz === 1 && jo >= V.fel) { zart = V.fel / 2; resz = 0.5; st = 0; }
+    if (jo >= V.cel) return zart + resz * V.cel;
+    if (n - i >= max) return zart + resz * rc;
+    if (V.nulla && jo >= V.nulla) st = Math.max(st, 0);
+    if (V.huz) { legjobb = Math.max(legjobb, rc); st = Math.max(st, legjobb - V.huz); }
+  }
+  return null;
+}
+function kiszTeszt(adat, faj) {
+  const F = FAJ[faj], E = [];
+  for (const k in adat) {
+    const b = adat[k]; let szabad = 0;
+    for (let i = F.kezd + 5; i < b.length - 1; i++) {
+      if (i < szabad) continue;
+      const S = F.szint(b.slice(i - F.kezd, i)), g = b[i], f = F.fel(S), l = F.le(S);
+      const j = (g.h > f && F.jel(S, Math.max(g.o, f * 1.0001))) || (g.l < l && F.jel(S, Math.min(g.o, l * 0.9999)));
+      if (!j) continue;
+      const tav = Math.abs(j.be - j.stop), dij = 2 * DIJ * j.be / tav, r = {};
+      for (const v in KISZ) r[v] = kiszFut(b, i, j, F.max, KISZ[v]);
+      if (Object.values(r).some(x => x === null)) break;
+      let n = i, legj = 0;   // mennyi ideig foglalt a piac a mostani szabállyal
+      for (; n < b.length; n++) { const h = b[n], R = p => j.ir * (p - j.be) / tav, m = Math.max(R(h.h), R(h.l)), w = Math.min(R(h.h), R(h.l)); if ((w <= -1 && (n > i || R(h.c) < 0))) break; legj = Math.max(legj, m); if (m >= 1.5 || n - i >= F.max) break; }
+      E.push({ k, t: g.t, ir: j.ir, r, dij, legj, szaz: tav / j.be }); szabad = Math.max(n, i + 1);
+    }
+  }
+  E.sort((a, b) => a.t - b.t);
+  const osz = X => { const o = {}; for (const v in KISZ) {
+    const y = X.map(e => e.r[v] - e.dij), at = y.reduce((s, x) => s + x, 0) / (y.length || 1), d = X.map(e => e.r[v] - e.r["cel1.5 (mostani)"]), da = d.reduce((s, x) => s + x, 0) / (d.length || 1);
+    o[v] = [+(100 * y.filter(x => x > 0).length / (y.length || 1)).toFixed(0), +at.toFixed(3), +da.toFixed(3), +Math.sqrt(d.reduce((s, x) => s + (x - da) ** 2, 0) / Math.max(1, d.length - 1) / (d.length || 1)).toFixed(3)]; } return { db: X.length, o }; };
+  const el = (h, X = E) => { const Y = X.filter(e => e.legj >= h); return { elerte: Y.length, cel: Y.filter(e => e.r["cel1.5 (mostani)"] >= 1.5).length, stop: Y.filter(e => e.r["cel1.5 (mostani)"] <= -1).length }; };
+  const n4 = Math.ceil(E.length / 4);
+  return { mind: osz(E), elado: osz(E.filter(e => e.ir < 0)), arany: osz(E.filter(e => e.k === "XAU")), negyed: [0, 1, 2, 3].map(q => osz(E.slice(q * n4, (q + 1) * n4)).o), stopSzaz: +(E.reduce((s, e) => s + e.szaz, 0) / (E.length || 1)).toFixed(4), utana: { "0": el(0), "0.15": el(0.15), "0.35": el(0.35), "0.5": el(0.5), "1": el(1) } };
+}
 function jelFrissit(A) {   // percenként: új jelzés, vagy egy élő jelzés vége. Visszaadja, miről kell szólni.
   const J = A.jelz = A.jelz || { tol: Date.now(), elo: [], vege: [], n: 0, jo: 0, ossz: 0 }, t = Date.now(), hir = [];
   J.gy = J.gy || { n: 0, jo: 0, ossz: 0 };
@@ -647,6 +690,19 @@ export class Asztal {
       }
       return Response.json(v);
     }
+    if (ut === "/kiszallas") {   // a kiszállási szabályok összevetése, legfeljebb 6 óránként számolja újra
+      let v = await this.tar.get("kiszallas");
+      if (!v || Date.now() - v.t > 6 * 3600e3 || v.v !== 1) {
+        v = { t: Date.now(), v: 1 };
+        for (const [faj, tar] of [["nagy", "nap:"], ["gyors", "negy:"]]) {
+          const adat = {};
+          for (const x of PIACOK.filter(y => y.kr)) { const z = await this.tar.get(tar + x.k); if (z?.length > 250) adat[x.k] = z; }
+          v[faj] = kiszTeszt(adat, faj);
+        }
+        await this.tar.put("kiszallas", v);
+      }
+      return Response.json(v);
+    }
     if (ut === "/kulcs") return Response.json({ kulcs: (await kulcsPar(this.tar)).nyilv });
     if (ut === "/jelzes.json") { const A = await this.tar.get("allapot"); return Response.json({ proba: (await this.tar.get("probaT")) || 0, hir: A?.jelz?.hir || null, hirek: A?.jelz?.hirek || [] }); }
     if (ut === "/feliratkozas") {   // { vegpont, ki? }: csak a nagy push-szolgáltatók címeit fogadja el
@@ -677,7 +733,7 @@ export default {
     let v;
     if (keres.method === "GET" && ut === "/allapot.json") v = await asztal(env).fetch("https://asztal/allapot.json");
     else if (keres.method === "GET" && ut === "/teszt") v = await asztal(env).fetch("https://asztal/teszt");
-    else if (keres.method === "GET" && (ut === "/kulcs" || ut === "/jelzes.json")) v = await asztal(env).fetch("https://asztal" + ut);
+    else if (keres.method === "GET" && (ut === "/kulcs" || ut === "/kiszallas" || ut === "/jelzes.json")) v = await asztal(env).fetch("https://asztal" + ut);
     else if (keres.method === "POST" && ut === "/feliratkozas") v = await asztal(env).fetch("https://asztal/feliratkozas", { method: "POST", body: (await keres.text()).slice(0, 2000) });
     else if (keres.method === "POST" && ut === "/kor") v = await asztal(env).fetch("https://asztal/kor", { method: "POST" });
     else if (keres.method === "GET" && ut === "/") return new Response("Az AI kereskedőasztal szervere működik.", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
