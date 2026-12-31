@@ -1,13 +1,13 @@
 {
  "datum": "2026-12-31",
- "keszult": 1798680960000,
+ "keszult": 1798702877654,
  "zarva": false,
- "osszegzes": "Szilveszter van, vékony a piac, ezért ma különösen válogass. Délelőtt 9:00 és 11:30, délután 15:00 és 17:30 között kereshetsz belépőt.",
+ "osszegzes": "9:00 és 11:30, majd 15:00 és 17:30 között kereshetsz belépőt, de szilveszter miatt vékony a piac. A Nasdaqot, az USD/CAD-ot és az EUR/GBP-t érdemes figyelni.",
  "hirek": [
   {
    "ido": "14:30",
    "nev": "Amerikai munkanélküli-kérelmek",
-   "hat": "A délutáni ablakod előtt jön. 15:00 után már kereshetsz belépőt.",
+   "hat": "14:00 és 15:00 között nincs belépő. A délutáni ablakod 15:00-kor rendben indulhat.",
    "devizak": [
     "USD"
    ],
@@ -16,53 +16,95 @@
  ],
  "termekek": [
   {
-   "k": "XAUUSD",
+   "k": "NAS100",
+   "ar": 27476.9,
+   "arIdo": "dec. 31. 8:37",
+   "trend": "eso",
+   "felette": [
+    27641,
+    28135.93
+   ],
+   "alatta": [
+    [
+     27290.38,
+     27321.4
+    ],
+    26514.47
+   ],
+   "figyelj": "Várd meg, hogy visszahúzódjon az 50-es átlaghoz, és ott legyen 15 perces jelgyertya. Az amerikai tőzsde 15:30-kor nyit, akkor hirtelen mozoghat."
+  },
+  {
+   "k": "USDCAD",
+   "ar": null,
+   "arIdo": "",
+   "trend": "emelkedo",
+   "felette": [
+    [
+     1.4489,
+     1.4492
+    ],
+    1.456
+   ],
+   "alatta": [
+    [
+     1.4386,
+     1.4389
+    ],
+    1.4329,
+    1.4308
+   ],
+   "figyelj": "Reggel 1,4400 felett volt, és kicsit visszajött. Nézd meg, hogy az átlag felett marad-e, és várj a jelgyertyára."
+  },
+  {
+   "k": "EURGBP",
    "ar": null,
    "arIdo": "",
    "trend": "eso",
    "felette": [
-    [
-     3547,
-     3555
-    ],
-    [
-     3568,
-     3575
-    ]
+    0.8362,
+    0.8413
    ],
    "alatta": [
-    [
-     3511.08,
-     3513
-    ],
-    3503.61
+    0.8306
    ],
-   "figyelj": "Az ár az átlag alatt van, de már messze tőle. Új shorthoz előbb vissza kell húzódnia."
+   "figyelj": "Éjjel pont az átlagnál állt, ezért a trend könnyen átfordulhat. Csak akkor foglalkozz vele, ha a charton tisztán az átlag alatt van."
   }
  ],
- "usdhuf": 343.17,
- "usdhufIdo": "dec. 30.",
- "bizonytalan": "A frankfurti tőzsde ma zárva van. Az ünnepek miatt vékonyabb a piac, nagyobb lehet a spread és a csúszás.",
+ "usdhuf": 343.0,
+ "usdhufIdo": "dec. 31. 6:00",
+ "bizonytalan": "Az élő piaclistát most nem értem el, ezért a trendek a hajnali 2:35-ös adatból valók: belépő előtt nézd meg őket a saját chartodon. Frankfurt és Zürich ma zárva van, London korábban zár, ezért nagyobb lehet a spread és a csúszás.",
  "forrasok": [
   {
-   "cim": "Yahoo Finance: órás árfolyamok",
-   "url": "https://finance.yahoo.com/markets/currencies/"
+   "cim": "ActionForex: december 31-i naptár",
+   "url": "https://www.actionforex.com/economic-calendar/665173-eco-data-12-31-26/"
   },
   {
-   "cim": "Investing.com: december 31-i naptár",
-   "url": "https://www.investing.com/news/stock-market-news/initial-jobless-claims-headline-thursdays-economic-calendar-on-new-years-eve-93CH-5107724"
+   "cim": "Waypoint Quant: heti naptár és nyitvatartás",
+   "url": "https://waypointquant.com/calendar/this-week"
   },
   {
-   "cim": "XTB: év végi nyitvatartás",
-   "url": "https://www.xtb.com/en/market-analysis/economic-calendar-what-to-watch-for-in-the-last-week-of-the-year"
+   "cim": "FXEmpire: Nasdaq 100 ár és szintek",
+   "url": "https://www.fxempire.com/forecasts/tech100-usd"
   },
   {
-   "cim": "Kitco: arany szintek, december 30.",
-   "url": "https://www.kitco.com/news/article/2026-12-30/gold-and-silver-extend-losses-hawkish-fed-minutes-sink-wall-street-crude"
+   "cim": "FXEmpire: Nasdaq 100 elemzés, december 29.",
+   "url": "https://www.fxempire.com/forecasts/article/nasdaq-100-tech-selling-rising-treasury-yields-pressure-stocks-1656146"
   },
   {
-   "cim": "Mitrade: arany szintek, december 30.",
-   "url": "https://www.mitrade.com/insights/commodity-analysis/gold/gold-slides-below-3600-fomc-minutes"
+   "cim": "IC Markets: szintek, december 31.",
+   "url": "https://www.ic.com/blog/technical-outlook-and-review-31th-december-2026-ic/"
+  },
+  {
+   "cim": "FXStreet: kanadai dollár, december 31.",
+   "url": "https://www.fxstreet.com/news/canadian-dollar-strengthens-as-oil-prices-recovery-and-usd-bulls-pause-for-a-breather-202612310556"
+  },
+  {
+   "cim": "FXStreet: USD/CAD szintek, december 30.",
+   "url": "https://www.fxstreet.com/news/usd-cad-price-forecast-eyes-21-month-highs-near-14500-after-rising-above-nine-day-ema-202612300800"
+  },
+  {
+   "cim": "Pénzcentrum: forint, december 31.",
+   "url": "https://www.penzcentrum.hu/gazdasag/20261231/stagnal-a-forint-arfolyama-igy-all-most-az-euroval-es-a-dollarral-szemben-1211557"
   }
  ]
 }
