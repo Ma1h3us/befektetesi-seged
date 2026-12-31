@@ -3,7 +3,10 @@
 //   GET  /allapot.json  az asztal állapota (ezt mutatja az asztal.html)
 //   GET  /teszt         a két stratégia visszatesztje az elmúlt kb. 30 nap valódi árain
 //   GET  /kulcs, /jelzes.json, POST /feliratkozas   telefonos értesítés a jelzésekről
+//   GET  /pult/piacok.json, /pult/kulcs, POST /pult/feliratkozas   a Kereskedőpult app adatai és értesítései (külön példány)
 //   POST /kor           azonnal lefuttat egy kört (legfeljebb 20 másodpercenként egyet)
+
+import { piacok } from "./piacok.js";   // a Kereskedőpult app (pult/) piacfigyelője
 
 const KRAKEN = "https://api.kraken.com/0/public";
 const FX = "https://api.frankfurter.dev/v1";
@@ -831,6 +834,7 @@ export class Asztal {
   async fetch(keres) {
     const ut = new URL(keres.url).pathname;
     if (ut === "/idozito") { await this.kor(false); return new Response("ok"); }
+    if (ut === "/piacfigyelo" || ut === "/piacok.json") return Response.json(await piacok(this, ut === "/piacfigyelo"));   // csak a "pult" példányban hívjuk
     if (ut === "/kor") return Response.json(await this.kor(true));
     if (ut === "/teszt") {   // naponta legfeljebb négyszer számolja újra
       let v = await this.tar.get("teszt");
@@ -873,10 +877,10 @@ export class Asztal {
 const JEL_V = 2;
 const TESZT_V = 6;   // emeld, ha a szabályok változnak
 const FEJ = { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" };
-const asztal = env => env.ASZTAL.get(env.ASZTAL.idFromName("fo"));
+const asztal = env => env.ASZTAL.get(env.ASZTAL.idFromName("fo")), pult = env => env.ASZTAL.get(env.ASZTAL.idFromName("pult"));   // két külön példány, külön tárral
 
 export default {
-  async scheduled(esemeny, env) { await asztal(env).fetch("https://asztal/idozito"); },
+  async scheduled(esemeny, env) { const [a] = await Promise.allSettled([asztal(env).fetch("https://asztal/idozito"), pult(env).fetch("https://asztal/piacfigyelo")]); if (a.status === "rejected") throw a.reason; },
 
   async fetch(keres, env) {
     const ut = new URL(keres.url).pathname;
@@ -885,6 +889,8 @@ export default {
     else if (keres.method === "GET" && ut === "/teszt") v = await asztal(env).fetch("https://asztal/teszt");
     else if (keres.method === "GET" && (ut === "/kulcs" || ut === "/kiszallas" || ut === "/jelzes.json")) v = await asztal(env).fetch("https://asztal" + ut);
     else if (keres.method === "POST" && ut === "/feliratkozas") v = await asztal(env).fetch("https://asztal/feliratkozas", { method: "POST", body: (await keres.text()).slice(0, 2000) });
+    else if (keres.method === "GET" && (ut === "/pult/piacok.json" || ut === "/pult/kulcs")) v = await pult(env).fetch("https://asztal" + ut.slice(5));
+    else if (keres.method === "POST" && ut === "/pult/feliratkozas") v = await pult(env).fetch("https://asztal/feliratkozas", { method: "POST", body: (await keres.text()).slice(0, 2000) });
     else if (keres.method === "POST" && ut === "/kor") v = await asztal(env).fetch("https://asztal/kor", { method: "POST" });
     else if (keres.method === "GET" && ut === "/") return new Response("Az AI kereskedőasztal szervere működik.", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
     else return new Response("Nincs ilyen oldal.", { status: 404, headers: FEJ });

@@ -1,0 +1,68 @@
+{
+ "datum": "2026-12-31",
+ "keszult": 1798680960000,
+ "zarva": false,
+ "osszegzes": "Szilveszter van, vékony a piac, ezért ma különösen válogass. Délelőtt 9:00 és 11:30, délután 15:00 és 17:30 között kereshetsz belépőt.",
+ "hirek": [
+  {
+   "ido": "14:30",
+   "nev": "Amerikai munkanélküli-kérelmek",
+   "hat": "A délutáni ablakod előtt jön. 15:00 után már kereshetsz belépőt.",
+   "devizak": [
+    "USD"
+   ],
+   "fontos": true
+  }
+ ],
+ "termekek": [
+  {
+   "k": "XAUUSD",
+   "ar": null,
+   "arIdo": "",
+   "trend": "eso",
+   "felette": [
+    [
+     3547,
+     3555
+    ],
+    [
+     3568,
+     3575
+    ]
+   ],
+   "alatta": [
+    [
+     3511.08,
+     3513
+    ],
+    3503.61
+   ],
+   "figyelj": "Az ár az átlag alatt van, de már messze tőle. Új shorthoz előbb vissza kell húzódnia."
+  }
+ ],
+ "usdhuf": 343.17,
+ "usdhufIdo": "dec. 30.",
+ "bizonytalan": "A frankfurti tőzsde ma zárva van. Az ünnepek miatt vékonyabb a piac, nagyobb lehet a spread és a csúszás.",
+ "forrasok": [
+  {
+   "cim": "Yahoo Finance: órás árfolyamok",
+   "url": "https://finance.yahoo.com/markets/currencies/"
+  },
+  {
+   "cim": "Investing.com: december 31-i naptár",
+   "url": "https://www.investing.com/news/stock-market-news/initial-jobless-claims-headline-thursdays-economic-calendar-on-new-years-eve-93CH-5107724"
+  },
+  {
+   "cim": "XTB: év végi nyitvatartás",
+   "url": "https://www.xtb.com/en/market-analysis/economic-calendar-what-to-watch-for-in-the-last-week-of-the-year"
+  },
+  {
+   "cim": "Kitco: arany szintek, december 30.",
+   "url": "https://www.kitco.com/news/article/2026-12-30/gold-and-silver-extend-losses-hawkish-fed-minutes-sink-wall-street-crude"
+  },
+  {
+   "cim": "Mitrade: arany szintek, december 30.",
+   "url": "https://www.mitrade.com/insights/commodity-analysis/gold/gold-slides-below-3600-fomc-minutes"
+  }
+ ]
+}

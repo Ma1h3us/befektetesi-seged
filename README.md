@@ -22,3 +22,9 @@ Nem befektetési tanács: a saját tervemet számolja végig.
 
 Ha módosítod az appot, a `sw.js` elején emeld meg a `VERZIO` számát (pl. `befseged-v2`),
 különben a telepített app a régi változatot mutathatja.
+
+## Kereskedőpult (`pult/`)
+
+Külön telepíthető app kézi kereskedéshez: `pult/index.html`, saját `pult/sw.js` (módosításkor emeld a `VERZIO`-t) és ikonok.
+Az élő piacokat a szerver `piacok.js` fájlja figyeli (külön Durable Object példány, az AI asztalt nem érinti). A napi hírek a
+`pult/terv.json` fájlból jönnek, ezt hétköznap reggel egy ütemezett feladat frissíti. A kötések csak a telefonon tárolódnak.
