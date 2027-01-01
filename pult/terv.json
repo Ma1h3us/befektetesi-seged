@@ -1,110 +1,12 @@
 {
- "datum": "2026-12-31",
- "keszult": 1798702877654,
- "zarva": false,
- "osszegzes": "9:00 és 11:30, majd 15:00 és 17:30 között kereshetsz belépőt, de szilveszter miatt vékony a piac. A Nasdaqot, az USD/CAD-ot és az EUR/GBP-t érdemes figyelni.",
- "hirek": [
-  {
-   "ido": "14:30",
-   "nev": "Amerikai munkanélküli-kérelmek",
-   "hat": "14:00 és 15:00 között nincs belépő. A délutáni ablakod 15:00-kor rendben indulhat.",
-   "devizak": [
-    "USD"
-   ],
-   "fontos": true
-  }
- ],
- "termekek": [
-  {
-   "k": "NAS100",
-   "ar": 27476.9,
-   "arIdo": "dec. 31. 8:37",
-   "trend": "eso",
-   "felette": [
-    27641,
-    28135.93
-   ],
-   "alatta": [
-    [
-     27290.38,
-     27321.4
-    ],
-    26514.47
-   ],
-   "figyelj": "Várd meg, hogy visszahúzódjon az 50-es átlaghoz, és ott legyen 15 perces jelgyertya. Az amerikai tőzsde 15:30-kor nyit, akkor hirtelen mozoghat."
-  },
-  {
-   "k": "USDCAD",
-   "ar": null,
-   "arIdo": "",
-   "trend": "emelkedo",
-   "felette": [
-    [
-     1.4489,
-     1.4492
-    ],
-    1.456
-   ],
-   "alatta": [
-    [
-     1.4386,
-     1.4389
-    ],
-    1.4329,
-    1.4308
-   ],
-   "figyelj": "Reggel 1,4400 felett volt, és kicsit visszajött. Nézd meg, hogy az átlag felett marad-e, és várj a jelgyertyára."
-  },
-  {
-   "k": "EURGBP",
-   "ar": null,
-   "arIdo": "",
-   "trend": "eso",
-   "felette": [
-    0.8362,
-    0.8413
-   ],
-   "alatta": [
-    0.8306
-   ],
-   "figyelj": "Éjjel pont az átlagnál állt, ezért a trend könnyen átfordulhat. Csak akkor foglalkozz vele, ha a charton tisztán az átlag alatt van."
-  }
- ],
- "usdhuf": 343.0,
- "usdhufIdo": "dec. 31. 6:00",
- "bizonytalan": "Az élő piaclistát most nem értem el, ezért a trendek a hajnali 2:35-ös adatból valók: belépő előtt nézd meg őket a saját chartodon. Frankfurt és Zürich ma zárva van, London korábban zár, ezért nagyobb lehet a spread és a csúszás.",
- "forrasok": [
-  {
-   "cim": "ActionForex: december 31-i naptár",
-   "url": "https://www.actionforex.com/economic-calendar/665173-eco-data-12-31-26/"
-  },
-  {
-   "cim": "Waypoint Quant: heti naptár és nyitvatartás",
-   "url": "https://waypointquant.com/calendar/this-week"
-  },
-  {
-   "cim": "FXEmpire: Nasdaq 100 ár és szintek",
-   "url": "https://www.fxempire.com/forecasts/tech100-usd"
-  },
-  {
-   "cim": "FXEmpire: Nasdaq 100 elemzés, december 29.",
-   "url": "https://www.fxempire.com/forecasts/article/nasdaq-100-tech-selling-rising-treasury-yields-pressure-stocks-1656146"
-  },
-  {
-   "cim": "IC Markets: szintek, december 31.",
-   "url": "https://www.ic.com/blog/technical-outlook-and-review-31th-december-2026-ic/"
-  },
-  {
-   "cim": "FXStreet: kanadai dollár, december 31.",
-   "url": "https://www.fxstreet.com/news/canadian-dollar-strengthens-as-oil-prices-recovery-and-usd-bulls-pause-for-a-breather-202612310556"
-  },
-  {
-   "cim": "FXStreet: USD/CAD szintek, december 30.",
-   "url": "https://www.fxstreet.com/news/usd-cad-price-forecast-eyes-21-month-highs-near-14500-after-rising-above-nine-day-ema-202612300800"
-  },
-  {
-   "cim": "Pénzcentrum: forint, december 31.",
-   "url": "https://www.penzcentrum.hu/gazdasag/20261231/stagnal-a-forint-arfolyama-igy-all-most-az-euroval-es-a-dollarral-szemben-1211557"
-  }
- ]
+ "datum": "2027-01-01",
+ "keszult": 1798789209483,
+ "zarva": true,
+ "osszegzes": "Újév miatt ma zárva vannak a piacok, ezért ma nem kell belépőt keresned. A következő kereskedési nap hétfő, január 4.",
+ "hirek": [],
+ "termekek": [],
+ "usdhuf": null,
+ "usdhufIdo": "",
+ "bizonytalan": "A kriptó ünnepnap is mozog, de erre ma nem készült elemzés. A MetaTrader ünnepi nyitvatartását a brókered oldalán tudod megnézni.",
+ "forrasok": []
 }
